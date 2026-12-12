@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<!-- Settlers — Infinite Table. Version: 0.5.0
+<!-- Settlers — Infinite Table. Version: 0.5.1
      The island in real time. No turns: a shared roll lands on the clock and
      every matching hex pays everyone at once; between rolls the whole table
      builds and trades whenever it likes. First to 10.
@@ -286,11 +286,11 @@ table.coll td:first-child{text-align:left}
 <div id="sheetwrap"><div id="sheet"></div></div>
 <div id="victory" class="hidden"><div id="vcard"></div></div>
 
-<script src="../shared/config.js?v=0.5.0"></script>
-<script src="../shared/pass.js?v=0.5.0"></script>
-<script src="../shared/account.js?v=0.5.0"></script>
-<script src="../shared/tablekit.js?v=0.5.0"></script>
-<script src="../shared/settlers-rules.js?v=0.5.0"></script>
+<script src="../shared/config.js?v=0.5.1"></script>
+<script src="../shared/pass.js?v=0.5.1"></script>
+<script src="../shared/account.js?v=0.5.1"></script>
+<script src="../shared/tablekit.js?v=0.5.1"></script>
+<script src="../shared/settlers-rules.js?v=0.5.1"></script>
 <script>
 'use strict';
 var VERSION = '0.4.0';
@@ -496,12 +496,13 @@ function tickLogic() {
       afterState(rr.evts);
       if (G.over) return;
     }
-    BOTNEXT[s] = now + botDelay() * S.botDelayScale(SKILLS[s]);
+    /* the draft keeps moving whoever is picking; a weaker bot is only slower once the game is on */
+    BOTNEXT[s] = now + (G.phase === 'setup' ? botDelay() : botDelay() * S.botDelayScale(SKILLS[s]));
   }
 }
 function botDelay() {
   if (!G) return 3000;
-  if (G.phase === 'setup') return 650 + Math.random() * 650;
+  if (G.phase === 'setup') return 250 + Math.random() * 300;
   if (G.phase === 'discard' || G.phase === 'robber') return 1100 + Math.random() * 1100;
   return 2000 + Math.random() * 3000;
 }

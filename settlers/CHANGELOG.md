@@ -1,5 +1,10 @@
 # Settlers — Changelog
 
+## v0.5.1 — 2026-12-13
+- The draft moves: every bot picks in a quarter to half a second, whatever its
+  skill (a weaker bot is only slower once the game is on), and a person gets
+  15 seconds a pick instead of 30.
+
 ## v0.5.0 — 2026-12-12
 Bots with a skill. The same three brains (Builder, Trader, Expander) now
 come in strengths from 1 (the full brain) down to -2 (barely playing):

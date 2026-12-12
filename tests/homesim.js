@@ -136,6 +136,29 @@ const text = el => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
       L(1240).next === 'Gold II' && L(1499).next === 'Platinum V' && L(1999).full === 'Platinum I' && L(1999).next === 'Diamond' && L(2000).full === 'Diamond' && L(2600).next === null);
   }
 
+  /* ================= 5-second games are the default ================= */
+  {
+    const { w } = boot('home', 'https://infinite-table.test/home/?game=settlers', freshDb(), { it_home: { game: 'settlers', bots: 3, interval: 30000, custom: 45 } });
+    const went = []; w.__went = went; w.eval('NAV = function (u) { window.__went.push(u); }');
+    await tick(20);
+    w.eval("openWorldSheet('bots')");
+    const sel = w.document.querySelector('.pickroll.on');
+    w.document.getElementById('sheetstart').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+    T('a 30s clock saved before 5-second games does not come back: Play Bots starts on 5s', sel && sel.dataset.v === '5000' && went[0] === '../settlers/?bots=3&interval=5000&from=home', went[0]);
+  }
+  {
+    const { w } = boot('settlers', 'https://infinite-table.test/settlers/?bots=3&interval=5000&seat=kez,nat_j,brett_w&from=home', freshDb(), { it_settlers: { bots: 2, interval: 30000 } });
+    await tick(30);
+    T('Settlers keeps the 5s clock it was launched with, whatever its own menu saved', w.eval('G.interval') === 5000 && w.eval('SETTINGS.interval') === 5000);
+    w.eval('G.over = true; G.winner = 0;');
+    w.eval("startBot(SETTINGS.bots, SETTINGS.interval, SETTINGS.keys)");
+    T('Play Again keeps the 5s clock and the same table', w.eval('G.interval') === 5000 && w.eval('NAMES.slice(1).join()') === 'kez,nat.j,brett_w');
+    const d = [];
+    w.eval('G.phase = "setup"');
+    for (let i = 0; i < 40; i++) d.push(w.eval('botDelay()'));
+    T('the draft moves: every bot picks within about half a second', Math.max.apply(null, d) <= 550 && /G\.phase === 'setup' \? botDelay\(\) :/.test(w.document.documentElement.innerHTML));
+  }
+
   /* ================= a guest ================= */
   {
     const db = freshDb();
@@ -163,7 +186,7 @@ const text = el => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
     click(w, $('.pickbots[data-v="3"]'));
     T('three bots seats Davo too', $$('#sheet .row .n1').map(text).join('|').endsWith('Davo1980'));
     click(w, $('#sheetstart'));
-    T('Start launches Settlers with the choices made here', went[0] === '../settlers/?bots=3&interval=60000&from=home' && !$('#sheetwrap').classList.contains('show'), went[0]);
+    T('Start launches Settlers with the choices made here', went[0] === '../settlers/?bots=3&interval=5000&from=home' && !$('#sheetwrap').classList.contains('show'), went[0]);
     click(w, $('[data-sheet="bots"]'));
     click(w, $('.pickroll[data-v="custom"]'));
     type(w, $('#customin'), '3');

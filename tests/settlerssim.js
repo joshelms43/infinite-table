@@ -865,6 +865,7 @@ T('the rulebook is stamped', S.RULEBOOK === '2026-11-20-settlers-realtime');
   T('ladder: the audit holds after every weakened move', audits === 0);
   T('ladder: mixed tables still play to a winner (' + finished + '/12)', finished === 12);
   T('ladder: skill 1 is the full brain, untouched', (() => { const g = S.newGame(['A', 'B'], 3); return JSON.stringify(S.botMoveAt(g, S.setupSeat(g), 'builder', 1, () => 0)) === JSON.stringify(S.botMove(g, S.setupSeat(g), 'builder')); })());
+  T('draft: fifteen seconds a pick for a person', S.SETUP_MS === 15000);
   T('ladder: a weaker bot reacts slower, never faster', S.botDelayScale(1) === 1 && S.botDelayScale(0) > 1 && S.botDelayScale(-2) > S.botDelayScale(0));
 }
 

@@ -1,5 +1,10 @@
 # Home — Changelog
 
+## v0.4.1 — 2026-12-13
+- 5 seconds is now the default roll clock everywhere, not only Quick Match.
+  A clock saved before that (it was 30s or 60s) is not carried over, so Play
+  Bots opens on 5s; Settlers' Play Again keeps the clock it was launched with.
+
 ## v0.4.0 — 2026-12-13
 Quick Match is a 5-second game.
 - Settlers' Quick Match always rolls every 5 seconds: one rated clock, so

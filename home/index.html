@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<!-- Home — Infinite Table. Version: 0.4.0
+<!-- Home — Infinite Table. Version: 0.4.1
      One front door, two levels. The Hub (Play · Review · Profile) lists the
      games; tapping one opens that game's own world (Play · Leaderboard ·
      Wardrobe · Profile) with its own look, a rating card with its league
@@ -261,11 +261,11 @@ body.w-deal .wbar h1{font-family:'Lilita One',cursive;font-weight:400}
 <div id="sheetwrap"><div id="sheet"></div></div>
 <div id="toasts"></div>
 
-<script src="../shared/config.js?v=0.4.0"></script>
-<script src="../shared/tablekit.js?v=0.4.0"></script>
-<script src="../shared/pass.js?v=0.4.0"></script>
-<script src="../shared/identity.js?v=0.4.0"></script>
-<script src="../shared/account.js?v=0.4.0"></script>
+<script src="../shared/config.js?v=0.4.1"></script>
+<script src="../shared/tablekit.js?v=0.4.1"></script>
+<script src="../shared/pass.js?v=0.4.1"></script>
+<script src="../shared/identity.js?v=0.4.1"></script>
+<script src="../shared/account.js?v=0.4.1"></script>
 <script>
 'use strict';
 var VERSION = '0.2.0';
@@ -292,7 +292,7 @@ var NAV = function (url) { location.href = url; };
 /* ================= state ================= */
 var H = {
   world: null, tab: 'play', game: 'settlers', lastGame: 'settlers', sheet: null, boardTab: 'global', top: {}, topLoaded: {}, recent: {},
-  bots: 2, interval: 60000, custom: 45, customOn: false,
+  bots: 2, interval: 5000, custom: 45, customOn: false,
   ratings: {}, progress: {}, loadout: {}, loadouts: {}, loaded: false
 };
 try {
@@ -300,14 +300,16 @@ try {
   if (st) {
     if (Pass.GAMES[st.game]) { H.game = st.game; H.lastGame = st.game; }
     if ([1, 2, 3].indexOf(st.bots) >= 0) H.bots = st.bots;
-    if (typeof st.interval === 'number') H.interval = st.interval;
+    /* clocks saved before 5-second games were the default (no v:2) are not carried over */
+    if (st.v === 2 && typeof st.interval === 'number') H.interval = st.interval;
+    if (st.v !== 2) { st.customOn = false; }
     if (typeof st.custom === 'number') H.custom = st.custom;
     H.customOn = !!st.customOn;
   }
 } catch (e) {}
 H.loadout = Pass.saved();
 function remember() {
-  try { localStorage.setItem('it_home', JSON.stringify({ game: H.game, bots: H.bots, interval: H.interval, custom: H.custom, customOn: H.customOn })); } catch (e) {}
+  try { localStorage.setItem('it_home', JSON.stringify({ v: 2, game: H.game, bots: H.bots, interval: H.interval, custom: H.custom, customOn: H.customOn })); } catch (e) {}
 }
 var PRESETS = [5000, 20000, 30000, 60000], MIN_S = 5, MAX_S = 300;
 /* a rated quick match is always the same clock, so ratings compare: 5-second rolls, a game of minutes */

@@ -56,7 +56,7 @@
   var INTERVALS = [20000, 30000, 60000];   /* the presets */
   var MIN_INTERVAL = 5000, MAX_INTERVAL = 300000;   /* a custom clock: whole seconds, 5s to 5 min */
   var DEFAULT_INTERVAL = 60000;
-  var SETUP_MS = 30000;          /* per placement in the draft */
+  var SETUP_MS = 15000;          /* per placement in the draft: a quick game wants a quick draft */
   var FIRST_ROLL_MS = 4000;      /* from the end of the draft to the first roll */
   var DISCARD_MS = 15000;
   var ROBBER_MS = 15000;

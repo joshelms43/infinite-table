@@ -24,8 +24,8 @@ function play(seats, seed, interval) {
     for (let s = 0; s < n && !g.over; s++) {
       if (t < nextAt[s]) continue;
       const r = RUNGS[seats[s]];
-      const base = g.phase === 'setup' ? 650 + rnd() * 650 : (g.phase === 'discard' || g.phase === 'robber') ? 1100 + rnd() * 1100 : 2000 + rnd() * 3000;
-      nextAt[s] = t + base * S.botDelayScale(r.skill);
+      const base = g.phase === 'setup' ? 250 + rnd() * 300 : (g.phase === 'discard' || g.phase === 'robber') ? 1100 + rnd() * 1100 : 2000 + rnd() * 3000;
+      nextAt[s] = t + (g.phase === 'setup' ? base : base * S.botDelayScale(r.skill));
       const mv = S.botMoveAt(g, s, r.kind, r.skill, rnd);
       if (mv) S.act(g, s, mv, t);
     }
