@@ -1,5 +1,10 @@
 # Home — Changelog
 
+## v0.6.0 — 2026-12-13
+Simulate is one game at a time on the real table. The button opens Settlers
+(`?sim=1&simr=<your rating>`), which plays it out; the sheet of twenty is
+gone. Still practice only.
+
 ## v0.5.0 — 2026-12-13
 **Simulate**, in Settlers' world: a 1900-strength bot plays your seat for 20
 quick matches from your current rating, instantly (about 8 ms a game), and

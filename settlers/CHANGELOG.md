@@ -1,5 +1,15 @@
 # Settlers — Changelog
 
+## v0.6.0 — 2026-12-13
+Simulate. Opened with `?sim=1&simr=<rating>` from home, the table plays one
+real game instantly: a 1900-strength bot (Builder, skill 0.85, settles near
+1875) in your seat against three ladder bots matched to the simulated rating
+as Quick Match matches them, on 5-second rolls. It ends on the same victory
+screen a real game does (standings, collected, dice), with the rating change
+the database would make, marked Simulated. Simulate Again plays the next
+game from the new number. Nothing is sent: `reportResult` refuses a
+simulated game.
+
 ## v0.5.1 — 2026-12-13
 - The draft moves: every bot picks in a quarter to half a second, whatever its
   skill (a weaker bot is only slower once the game is on), and a person gets

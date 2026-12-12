@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<!-- Settlers — Infinite Table. Version: 0.5.1
+<!-- Settlers — Infinite Table. Version: 0.6.0
      The island in real time. No turns: a shared roll lands on the clock and
      every matching hex pays everyone at once; between rolls the whole table
      builds and trades whenever it likes. First to 10.
@@ -286,11 +286,11 @@ table.coll td:first-child{text-align:left}
 <div id="sheetwrap"><div id="sheet"></div></div>
 <div id="victory" class="hidden"><div id="vcard"></div></div>
 
-<script src="../shared/config.js?v=0.5.1"></script>
-<script src="../shared/pass.js?v=0.5.1"></script>
-<script src="../shared/account.js?v=0.5.1"></script>
-<script src="../shared/tablekit.js?v=0.5.1"></script>
-<script src="../shared/settlers-rules.js?v=0.5.1"></script>
+<script src="../shared/config.js?v=0.6.0"></script>
+<script src="../shared/pass.js?v=0.6.0"></script>
+<script src="../shared/account.js?v=0.6.0"></script>
+<script src="../shared/tablekit.js?v=0.6.0"></script>
+<script src="../shared/settlers-rules.js?v=0.6.0"></script>
 <script>
 'use strict';
 var VERSION = '0.4.0';
@@ -1214,7 +1214,7 @@ function seatIds() {
 }
 function reportResult() {
   RESULT = null;
-  if (MODE !== 'bot' || !G || !G.over || !Account.user) return;
+  if (MODE !== 'bot' || !G || !G.over || !Account.user || SIMR != null) return;
   var ids = seatIds(), game = G;
   Account.record('settlers', ids, ids[G.winner], G.rollN).then(function (r) {
     if (G !== game) return;              /* a new game has started: not this one's news */
@@ -1227,8 +1227,44 @@ function drawRated() {
   if (!RESULT || !RESULT.ok) { el.classList.add('hidden'); return; }
   var d = RESULT.delta | 0;
   el.innerHTML = '<span>Rating</span><b>' + RESULT.after + '</b><i class="' + (d >= 0 ? 'up' : 'down') + '">' + (d >= 0 ? '+' : '\u2212') + Math.abs(d) + '</i>' +
-    '<span class="xp">+' + ((RESULT.xp | 0) + (RESULT.bonus | 0)) + ' XP</span>';
+    (RESULT.sim ? '<span class="xp">Simulated</span>' : '<span class="xp">+' + ((RESULT.xp | 0) + (RESULT.bonus | 0)) + ' XP</span>');
   el.classList.remove('hidden');
+}
+
+/* ---- Simulate (from home: ?sim=1&simr=<rating>) ----
+   One real game at a time, played instantly: a 1900-strength bot (the
+   Builder at skill 0.85, which settles near 1875 on the ladder) takes your
+   seat against three ladder bots matched to the simulated rating exactly as
+   Quick Match matches them, on 5-second rolls. It ends on the same victory
+   screen a real game does, with the rating change the database would make,
+   marked Simulated. Nothing is sent: the server takes one result every 45
+   seconds, and a bot's wins are not yours. Simulate Again plays the next
+   game from the new number. */
+var SIMR = null, SIM_KIND = 'builder', SIM_SKILL = 0.85;
+function simulateOne() {
+  var keys = Pass.matchBots(SIMR, 3);
+  startBot(3, 5000, keys);
+  var t = GAMEMS, next = NAMES.map(function () { return t; });
+  while (!G.over && t < 8 * 3600e3) {
+    t += 250;
+    S.act(G, -1, { t: 'clock', now: t }, t);
+    for (var s = 0; s < NAMES.length && !G.over; s++) {
+      if (t < next[s]) continue;
+      var kind = s === MYSEAT ? SIM_KIND : KINDS[s], skill = s === MYSEAT ? SIM_SKILL : SKILLS[s];
+      next[s] = t + (G.phase === 'setup' ? botDelay() : botDelay() * S.botDelayScale(skill));
+      var mv = S.botMoveAt(G, s, kind, skill, Math.random);
+      if (mv) S.act(G, s, mv, t);
+    }
+  }
+  GAMEMS = t; RUNNING = false;
+  var seats = [{ elo: SIMR, fixed: false }].concat(keys.map(function (k) { return { elo: Pass.BOTS[k].rating.settlers, fixed: true }; }));
+  var after = G.over ? Pass.eloResult(seats, G.winner)[0] : SIMR;
+  RESULT = { ok: true, sim: true, before: SIMR, after: after, delta: after - SIMR };
+  SIMR = after;
+  try { localStorage.setItem('it_simr', String(SIMR)); } catch (e) {}
+  CACHE_DIRTY = true; LAYOUT_SIG = '';
+  renderAll(); relayoutIfMoved();
+  if (G.over) showVictory();
 }
 
 /* ---- victory ---- */
@@ -1265,11 +1301,11 @@ function showVictory() {
       '<span class="exp" style="bottom:' + (epc + 19) + 'px"></span><span class="lb">' + s2 + '</span></div>';
   }
   html += '</div><div id="vlegend"><span><i></i>Rolled</span><span><i class="e"></i>Expected</span></div>';
-  html += '<div id="vbtns"><button id="vmenu">' + (FROMHOME ? 'Home' : 'Menu') + '</button><button class="primary" id="vagain">Play Again</button></div>';
+  html += '<div id="vbtns"><button id="vmenu">' + (FROMHOME ? 'Home' : 'Menu') + '</button><button class="primary" id="vagain">' + (SIMR != null ? 'Simulate Again' : 'Play Again') + '</button></div>';
   $('vcard').innerHTML = html;
   show('victory');
   requestAnimationFrame(function () { $('victory').classList.add('show'); });
-  $('vagain').onclick = function () { sfx('tap'); startBot(SETTINGS.bots, SETTINGS.interval, SETTINGS.keys); };
+  $('vagain').onclick = function () { sfx('tap'); if (SIMR != null) simulateOne(); else startBot(SETTINGS.bots, SETTINGS.interval, SETTINGS.keys); };
   $('vmenu').onclick = function () { if (FROMHOME) location.href = '../home/?game=settlers'; else location.reload(); };
   drawRated();
   sfx('win');
@@ -1971,8 +2007,9 @@ function renderLastRoll() {
     var q = new URLSearchParams(location.search || '');
     FROMHOME = q.get('from') === 'home';
     var nb = +q.get('bots'), iv = +q.get('interval');
-    var seats = q.get('seat') ? q.get('seat').split(',') : null;
-    if (FROMHOME && [1, 2, 3].indexOf(nb) >= 0) startBot(nb, S.validInterval(iv) ? iv : S.DEFAULT_INTERVAL, seats);
+    var seats = q.get('seat') ? q.get('seat').split(',') : null, sr = +q.get('simr');
+    if (FROMHOME && q.get('sim') === '1' && sr >= 100 && sr <= 4000) { SIMR = Math.round(sr); simulateOne(); }
+    else if (FROMHOME && [1, 2, 3].indexOf(nb) >= 0) startBot(nb, S.validInterval(iv) ? iv : S.DEFAULT_INTERVAL, seats);
   } catch (e) {}
 })();
 </script>

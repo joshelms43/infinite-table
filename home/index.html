@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<!-- Home — Infinite Table. Version: 0.5.0
+<!-- Home — Infinite Table. Version: 0.6.0
      One front door, two levels. The Hub (Play · Review · Profile) lists the
      games; tapping one opens that game's own world (Play · Leaderboard ·
      Wardrobe · Profile) with its own look, a rating card with its league
@@ -190,13 +190,6 @@ body.w-deal .quick b{font-family:'Lilita One',cursive;font-weight:400}
 .tilebtn b{font-size:15px;font-weight:800}
 .tilebtn small{font-size:12px;font-weight:700;color:var(--dim)}
 .tilebtn.sim{width:100%;border-style:dashed}
-.simhead{display:flex;flex-direction:column;gap:4px}
-.simhead > div:first-child{display:flex;align-items:baseline;gap:10px}
-.simhead .rnum{font-size:34px}
-.simsub{font-size:12px;font-weight:700;color:var(--dim)}
-.simchart{width:100%;height:90px;background:rgba(255,255,255,.04);border-radius:12px}
-.simnote{font-size:12px;font-weight:700;color:var(--dim);line-height:1.4}
-.simlist .row{min-height:48px}
 .ranked{position:relative;padding:13px 15px 15px;border-radius:16px;background:var(--panel);border:1px solid var(--line);display:flex;justify-content:space-between;font-size:14px;overflow:hidden}
 .ranked .rr{font-size:12px;font-weight:700;color:var(--dim)}
 .ranked i{position:absolute;left:0;bottom:0;height:3px;background:var(--coral)}
@@ -269,12 +262,11 @@ body.w-deal .wbar h1{font-family:'Lilita One',cursive;font-weight:400}
 <div id="sheetwrap"><div id="sheet"></div></div>
 <div id="toasts"></div>
 
-<script src="../shared/config.js?v=0.5.0"></script>
-<script src="../shared/tablekit.js?v=0.5.0"></script>
-<script src="../shared/pass.js?v=0.5.0"></script>
-<script src="../shared/identity.js?v=0.5.0"></script>
-<script src="../shared/account.js?v=0.5.0"></script>
-<script src="../shared/settlers-rules.js?v=0.5.0"></script>
+<script src="../shared/config.js?v=0.6.0"></script>
+<script src="../shared/tablekit.js?v=0.6.0"></script>
+<script src="../shared/pass.js?v=0.6.0"></script>
+<script src="../shared/identity.js?v=0.6.0"></script>
+<script src="../shared/account.js?v=0.6.0"></script>
 <script>
 'use strict';
 var VERSION = '0.2.0';
@@ -631,7 +623,7 @@ function vWorldPlay() {
     '<button class="quick" id="startbtn" data-act="start"><span><b>Quick Match</b><small>' + quickText(g) + '</small></span><em>→</em></button>' +
     '<div class="duo"><button class="tilebtn" data-act="sheet" data-sheet="friend"><b>Play A Friend</b><small>' + (WORLD[g].friendOk ? 'Room code or challenge' : 'Coming soon') + '</small></button>' +
     '<button class="tilebtn" data-act="sheet" data-sheet="bots"><b>Play Bots</b><small>Pick the table</small></button></div>' +
-    (g === 'settlers' ? '<button class="tilebtn sim" data-act="sim"><b>Simulate</b><small>A 1900-strength bot plays 20 quick matches from your rating, instantly. Practice only: nothing is saved.</small></button>' : '') +
+    (g === 'settlers' ? '<button class="tilebtn sim" data-act="sim"><b>Simulate</b><small>A 1900-strength bot plays one quick match in your seat, instantly, and you get the real results screen. Practice only: your rating is not saved.</small></button>' : '') +
     ranked + vYourGames() + '</div>';
 }
 function vBoard() {
@@ -712,73 +704,7 @@ function sheetFriend() {
   if (signedIn() && (ID.friends || []).length) out += '<h2 class="lbl">Challenge</h2><div class="panel rows">' + ID.friends.map(function (f) { return friendRow(f, false); }).join('') + '</div>';
   return out;
 }
-/* ================= Simulate: a 1900-strength bot climbs the ladder from your rating =================
-   Real games, the real engine, real ladder bots matched the way Quick Match
-   matches them, 5-second rolls, played as fast as the phone can. Elo is the
-   database's own maths (Pass.eloResult). Nothing is sent: the server takes one
-   result per 45 seconds, and a bot's wins are not yours. */
-var SIM = { on: false, games: [], start: 0, r: 0, n: 20, done: 0 };
-var SIM_KIND = 'builder', SIM_SKILL = 0.85;   /* between the 2000 rung (1) and the ~1820 rung (0.7) */
-function simRng(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-function simGame(keys, seed) {
-  var S = Settlers, rnd = simRng(seed);
-  var seats = [{ kind: SIM_KIND, skill: SIM_SKILL }].concat(keys.map(function (k) { return { kind: Pass.BOTS[k].kind, skill: Pass.BOTS[k].skill == null ? 1 : Pass.BOTS[k].skill }; }));
-  var g = S.newGame(seats.map(function (_, i) { return 'P' + i; }), seed, { interval: QUICK_MS, now: 0 });
-  var t = 0, next = seats.map(function (_, i) { return 900 + i * 300; });
-  while (!g.over && t < 8 * 3600e3) {
-    t += 250;
-    S.act(g, -1, { t: 'clock', now: t }, t);
-    for (var i = 0; i < seats.length && !g.over; i++) {
-      if (t < next[i]) continue;
-      var base = g.phase === 'setup' ? 250 + rnd() * 300 : (g.phase === 'discard' || g.phase === 'robber') ? 1100 + rnd() * 1100 : 2000 + rnd() * 3000;
-      next[i] = t + (g.phase === 'setup' ? base : base * S.botDelayScale(seats[i].skill));
-      var mv = S.botMoveAt(g, i, seats[i].kind, seats[i].skill, rnd);
-      if (mv) S.act(g, i, mv, t);
-    }
-  }
-  return g.over ? { winner: g.winner, rolls: g.rollN } : null;
-}
-function simStart() {
-  SIM.r = SIM.start = signedIn() ? rating(myId(), 'settlers') : Pass.ELO.start;
-  SIM.games = []; SIM.done = 0; SIM.on = true;
-  openWorldSheet('sim');
-  simStep();
-}
-function simStep() {
-  if (!SIM.on || H.sheet !== 'sim') { SIM.on = false; return; }
-  if (SIM.done >= SIM.n) { SIM.on = false; drawSim(); return; }
-  var keys = Pass.matchBots(SIM.r, 3), res = simGame(keys, (Date.now() + SIM.done * 7919) | 0);
-  if (res) {
-    var seatsE = [{ elo: SIM.r, fixed: false }].concat(keys.map(function (k) { return { elo: Pass.BOTS[k].rating.settlers, fixed: true }; }));
-    var after = Pass.eloResult(seatsE, res.winner)[0];
-    SIM.games.push({ won: res.winner === 0, before: SIM.r, after: after, opp: keys.map(function (k) { return Pass.BOTS[k].name + ' ' + Pass.BOTS[k].rating.settlers; }), rolls: res.rolls });
-    SIM.r = after;
-  }
-  SIM.done++;
-  drawSim();
-  setTimeout(simStep, 0);
-}
-function simChart() {
-  var pts = [SIM.start].concat(SIM.games.map(function (x) { return x.after; }));
-  var lo = Math.min.apply(null, pts) - 20, hi = Math.max.apply(null, pts) + 20, W = 320, Hh = 90;
-  var xy = pts.map(function (v, i) { return [(i / Math.max(1, SIM.n)) * W, Hh - (v - lo) / (hi - lo) * Hh]; });
-  return '<svg class="simchart" viewBox="0 0 ' + W + ' ' + Hh + '" preserveAspectRatio="none" aria-hidden="true"><polyline points="' +
-    xy.map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ') + '" fill="none" stroke="#E8B04A" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>';
-}
-function sheetSim() {
-  var wins = SIM.games.filter(function (x) { return x.won; }).length, d = SIM.r - SIM.start;
-  var out = '<h3>Simulate</h3><div class="simhead"><div><span class="rnum">' + SIM.r + '</span>' + gem(SIM.r) + '</div><div class="simsub">' +
-    (d >= 0 ? '+' : '−') + Math.abs(d) + ' from ' + SIM.start + ' · ' + wins + ' W · ' + (SIM.games.length - wins) + ' L · game ' + Math.min(SIM.done, SIM.n) + ' of ' + SIM.n + '</div></div>' +
-    simChart() + '<div class="simnote">A 1900-strength bot in your seat, Quick Match tables, 5-second rolls. Practice only: your real rating is not touched.</div>';
-  out += '<div class="panel rows simlist">' + SIM.games.slice().reverse().slice(0, 8).map(function (x) {
-    var dd = x.after - x.before;
-    return '<div class="row"><span class="res ' + (x.won ? 'w' : 'l') + '">' + (x.won ? 'W' : 'L') + '</span><span class="mid"><span class="n1">vs ' + esc(x.opp.join(', ')) + '</span>' +
-      '<span class="n2">' + x.rolls + ' rolls · ' + x.before + ' → ' + x.after + ' (' + (dd >= 0 ? '+' : '−') + Math.abs(dd) + ')</span></span></div>';
-  }).join('') + '</div>';
-  return out + '<button class="big' + (SIM.on ? ' off' : '') + '" data-act="simmore">' + (SIM.on ? 'Simulating…' : 'Simulate 20 More') + '</button>';
-}
-function drawSim() { if (H.sheet === 'sim') $('#sheet').innerHTML = sheetSim(); }
-var SHEETS = { bots: sheetBots, friend: sheetFriend, sim: sheetSim };
+var SHEETS = { bots: sheetBots, friend: sheetFriend };
 
 /* ================= render ================= */
 var VIEWS = {
@@ -879,8 +805,8 @@ var ACT = {
     H.customOn = false; H.interval = +el.dataset.v; remember(); render();
   },
   start: function (el) { launch(el.id === 'startbtn'); },
-  sim: function () { simStart(); },
-  simmore: function () { if (SIM.on) return; SIM.n = SIM.done + 20; SIM.on = true; simStep(); },
+  /* one game at a time, on the real table, ending on the real victory screen; practice only */
+  sim: function () { NAV('../settlers/?sim=1&simr=' + (signedIn() ? rating(myId(), 'settlers') : Pass.ELO.start) + '&from=home'); },
   host: function () { needAccount(function () { closeSheet(); NAV('../coastline/?host=1&from=home'); }); },
   join: function () {
     var code = (($('#joinin') || {}).value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');

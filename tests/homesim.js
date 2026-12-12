@@ -163,17 +163,31 @@ const text = el => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
   {
     const db = freshDb({ session: true });
     const { w, errors } = boot('home', 'https://infinite-table.test/home/?game=settlers', db);
-    const $ = s => w.document.querySelector(s), $$ = s => Array.from(w.document.querySelectorAll(s));
+    const $ = s => w.document.querySelector(s);
+    const went = []; w.__went = went; w.eval('NAV = function (u) { window.__went.push(u); }');
     await tick(80);
-    T('Simulate sits in Settlers’ world', !!$('[data-act="sim"]'));
     click(w, $('[data-act="sim"]'));
-    for (let i = 0; i < 400 && w.eval('SIM.on'); i++) await tick(25);
-    const g = w.eval('SIM.games.length'), wins = w.eval('SIM.games.filter(x => x.won).length');
-    T('it plays twenty real games from your rating against quick-match tables', g >= 18 && w.eval('SIM.start') === 1105 && w.eval('SIM.games.every(x => x.opp.length === 3)') && /game 20 of 20/.test(text($('#sheet'))), g + ' games');
-    T('and its rating moves the way the database would move it', w.eval('SIM.games.every(x => x.after === Pass.eloResult([{ elo: x.before, fixed: false }, { elo: +x.opp[0].split(" ").pop(), fixed: true }, { elo: +x.opp[1].split(" ").pop(), fixed: true }, { elo: +x.opp[2].split(" ").pop(), fixed: true }], x.won ? 0 : 1)[0] || !x.won)'));
-    T('practice only: nothing is sent, your real rating is untouched', db.rpcs.filter(r => r[0] === 'record_result').length === 0 && db.ratings.filter(r => r.user_id === ME && r.game === 'settlers')[0].elo === 1105 && errors.length === 0, errors.join(' | '));
+    T('Simulate opens the real Settlers table from your rating', went[0] === '../settlers/?sim=1&simr=1105&from=home', went[0]);
     click(w, $('[data-act="hub"]')); click(w, $('.gcard.deal'));
-    T('Deal has no Simulate', !$('[data-act="sim"]'));
+    T('Deal has no Simulate', !$('[data-act="sim"]') && errors.length === 0, errors.join(' | '));
+  }
+  {
+    const db = freshDb({ session: true });
+    const { w, errors } = boot('settlers', 'https://infinite-table.test/settlers/?sim=1&simr=1105&from=home', db, { it_name: 'Josh' });
+    await tick(40);
+    const ev = c => w.eval(c), $ = id => w.document.getElementById(id);
+    const seats = ev('[1105].concat(SETTINGS.keys.map(k => Pass.BOTS[k].rating.settlers))');
+    T('one simulated game plays to the end on the real table, against a quick-match table', ev('G.over') && ev('SETTINGS.keys.length') === 3 && ev('G.interval') === 5000 &&
+      seats.slice(1).every(r => Math.abs(r - 1105) <= 450));
+    T('and ends on the real victory screen: the standings, what everyone collected, the dice', !$('victory').classList.contains('hidden') && /Collected/.test($('vcard').textContent) && /Rolls/.test($('vcard').textContent));
+    const want = ev('Pass.eloResult(' + JSON.stringify(seats.map((e, i) => ({ elo: e, fixed: i > 0 }))) + ', G.winner)[0]');
+    T('the rating line moves the way the database would, and says Simulated', ev('RESULT.before') === 1105 && ev('RESULT.after') === want && /Simulated/.test($('vrated').textContent) &&
+      !$('vrated').classList.contains('hidden'), $('vrated').textContent);
+    T('nothing is sent: a simulated game is practice', db.rpcs.filter(r => r[0] === 'record_result').length === 0);
+    T('the button says Simulate Again', $('vagain').textContent === 'Simulate Again');
+    $('vagain').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+    await tick(20);
+    T('Simulate Again plays the next game from the new number', ev('G.over') && ev('RESULT.before') === want && db.rpcs.filter(r => r[0] === 'record_result').length === 0 && errors.length === 0, errors.join(' | '));
   }
 
   /* ================= a guest ================= */
