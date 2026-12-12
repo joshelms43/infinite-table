@@ -103,6 +103,35 @@ var Account = {
     } catch (e) { return { ok: false, err: 'offline' }; }
   },
 
+  /* the leaderboard for one game: [{id, name, elo, games, wins}], best first.
+     Bots are fixed-rated and are not people, so they never appear here. */
+  async top(game, limit) {
+    try {
+      var sb = await this.ensure();
+      if (!sb) return [];
+      var r = await sb.from('ratings').select('user_id,elo,games,wins,fixed').eq('game', game).eq('fixed', false).order('elo', { ascending: false }).limit(limit || 50);
+      if (r.error) { this._gone(r.error); return []; }
+      var rows = r.data || [], ids = rows.map(function (x) { return x.user_id; });
+      if (!ids.length) return [];
+      var p = await sb.from('profiles').select('id,name').in('id', ids);
+      var names = {};
+      ((p && p.data) || []).forEach(function (x) { names[x.id] = x.name; });
+      return rows.map(function (x) { return { id: x.user_id, name: names[x.user_id] || 'Player', elo: x.elo, games: x.games, wins: x.wins }; });
+    } catch (e) { return []; }
+  },
+  /* one player's last games of one game: [{at, won, names}] newest first */
+  async recent(id, game, limit) {
+    try {
+      var sb = await this.ensure();
+      if (!sb || !id) return [];
+      var r = await sb.from('matches').select('played_at,player_ids,player_names,winner,game').eq('game', game).contains('player_ids', [id]).order('played_at', { ascending: false }).limit(limit || 10);
+      if (r.error) { this._gone(r.error); return []; }
+      return (r.data || []).map(function (m) {
+        var others = (m.player_names || []).filter(function (n, i) { return (m.player_ids || [])[i] !== id; });
+        return { at: m.played_at, won: m.winner === id, names: others };
+      });
+    } catch (e) { return []; }
+  },
   /* report a finished game; the database answers with what actually changed:
      {ok, before, after, delta, xp, bonus, xp_total, season} */
   async record(game, players, winner, rounds) {

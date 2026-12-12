@@ -1,5 +1,58 @@
 # Home — Changelog
 
+## v0.2.0 — 2026-12-12
+The lobby Josh designed, on the plumbing v0.1.0 built. Still a preview at
+`/home/`; the old lobby stays at `/` until Josh swaps it in.
+- **Two levels.** The Hub (Play · Review · Profile) lists the games. Tapping
+  one opens that game's own world (Play · Leaderboard · Wardrobe · Profile)
+  in its own look (Deal's green felt with its own card faces, Settlers' sea
+  and island), with a Hub button top-left on every screen of it. Deal's and
+  Settlers' "Home" buttons land you back inside their world.
+- **Leagues instead of a bare number.** Bronze, Silver, Gold, Platinum: 500
+  points each, five divisions of 100 (V at the bottom). Diamond is 2000 and
+  up, and from there the number is the rank. The rating card shows your
+  number, your league, a bar and "60 to Gold II". Ranked shows as locked
+  until Diamond.
+- **Play:** Quick Match starts at once and says what it will start; Play A
+  Friend (Deal: host, join by code, challenge a friend; Settlers: honest
+  Coming Soon) and Play Bots (the table with each bot's rating, Settlers'
+  bot count and roll clock) open as sheets.
+- **Leaderboard:** real players for that game, best first, you highlighted
+  (pinned at the bottom if you are off the list), Global or Friends. Bots
+  are fixed-rated and never listed.
+- **Profile in a world:** rating, league, games / wins / losses / win rate,
+  and your recent games of that game.
+- **Wardrobe in a world:** that game's items plus your look; the Hub's
+  Profile holds what follows you everywhere (avatar, frame, banner, title),
+  your friend code and friends. "Nothing is random, ever" is written on the
+  pass.
+- **Review** says what is coming (the moves that swung your win chance)
+  instead of an empty screen.
+
+The build:
+- `shared/account.js`: two reads, `top(game)` and `recent(id, game)`, over
+  tables home.sql already made readable. No new SQL.
+- The plumbing is v0.1.0's unchanged: sign-in, ratings, `record_result`,
+  launch links, rejoin, challenges, equipping and its rollback.
+
+Verification:
+- `homesim` rewritten for the new navigation, through the page's own
+  buttons: 68 pins (was 55), including league boundaries (0, 499, 500,
+  1240, 1499, 1999, 2000), leaderboard order and the no-bots rule, the
+  world's wardrobe holding only that game's slots, and `?game=deal`
+  landing in Deal's world.
+- The full gate is green. Every screen looked at in headless Chrome at
+  390×844.
+
+Not in v0.2.0, and why:
+- **Avatars v2.** The design's new characters are a pass catalogue change
+  (`shared/pass.js` and `home.sql` pin the same items); the screens wear
+  whatever the pass draws.
+- **The new Deal table** (inspect, glow-to-place, swipe and hold). That is
+  Deal's renderer, its own job.
+- **Review's win-chance swings** need the review engine.
+- **Ranked seasons** wait for Diamond players to exist.
+
 ## v0.1.0 — 2026-11-21
 One front door, as a preview at `/home/`. The old lobby stays at `/` until
 Josh swaps it in.

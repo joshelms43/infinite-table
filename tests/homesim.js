@@ -2,12 +2,15 @@
    games as they are launched from it.
 
    A real DOM (jsdom) with the page's scripts in document order and a small
-   in-memory Supabase behind it. Pins: only Deal and Settlers are offered; a
-   rating sits beside its name everywhere; the one lobby builds the right
-   launch link for every way of playing; Deal's tables ask a guest to sign in
-   and then carry on; friends, challenges and room codes; the pass track,
-   equipping and what happens when the database says no; and a database that
-   has not been updated yet degrades instead of lying. Then Settlers: launched
+   in-memory Supabase behind it. Pins: the Hub (Play · Review · Profile)
+   offers only Deal and Settlers, each with your rating and league; a game
+   opens its own world (Play · Leaderboard · Wardrobe · Profile) with a Hub
+   button back; every way of playing builds the right launch link; Deal's
+   tables ask a guest to sign in and then carry on; leagues are named right;
+   the leaderboard, recent games, friends, challenges and room codes; the
+   wardrobe shows that game's items and equipping survives the database
+   saying no; and a database that has not been updated yet degrades instead
+   of lying. Then Settlers: launched
    from home it skips its menu, wears what is equipped, and reports a rated
    result when — and only when — someone is signed in. Then Deal: launched
    from home it hides its own menu and wears the equipped table. */
@@ -32,6 +35,7 @@ function fakeSupabase(db) {
       if (db.missing && (name === 'ratings' || name === 'pass_progress')) return { data: null, error: { code: '42P01', message: 'relation "' + name + '" does not exist' } };
       let rows = (db[name] || []).slice();
       q._f.forEach(f => { rows = rows.filter(f); });
+      if (q._sort) { const [k, d] = q._sort; rows.sort((a, b) => (a[k] > b[k] ? 1 : a[k] < b[k] ? -1 : 0) * d); }
       if (name === 'profiles' && db.missing) rows = rows.map(r => { const c = Object.assign({}, r); delete c.loadout; return c; });
       return { data: rows, error: null };
     };
@@ -39,6 +43,9 @@ function fakeSupabase(db) {
     q.eq = (k, v) => { q._f.push(r => r[k] === v); return q; };
     q.in = (k, vs) => { q._f.push(r => vs.indexOf(r[k]) >= 0); return q; };
     q.or = () => { q._f.push(r => r.a === ME || r.b === ME); return q; };
+    q.order = (k, o) => { q._sort = [k, o && o.ascending === false ? -1 : 1]; return q; };
+    q.limit = () => q;
+    q.contains = (k, vs) => { q._f.push(r => vs.every(v => (r[k] || []).indexOf(v) >= 0)); return q; };
     q.maybeSingle = async () => { const r = run(); return { data: r.data ? r.data[0] || null : null, error: r.error }; };
     q.update = (patch) => ({ eq: async (k, v) => { (db[name] || []).forEach(r => { if (r[k] === v) Object.assign(r, patch); }); return { error: null }; } });
     q.insert = async (row) => { (db[name] = db[name] || []).push(row); return { error: null }; };
@@ -86,6 +93,7 @@ function freshDb(over) {
       { user_id: F1, game: 'deal', elo: 1180, games: 9, wins: 4, fixed: false },
     ],
     pass_progress: [{ user_id: ME, season: SEASON, xp: 1260 }],
+    matches: [{ played_at: '2026-12-09T08:00:00Z', player_ids: [ME, F1], player_names: ['Josh', 'Sam'], winner: ME, game: 'deal', rounds: 40 }],
   }, over || {});
 }
 
@@ -116,6 +124,16 @@ const type = (w, el, v) => { el.value = v; el.dispatchEvent(new w.Event('input',
 const text = el => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
 
 (async () => {
+  /* ================= leagues ================= */
+  {
+    const { w } = boot('home', 'https://infinite-table.test/home/', freshDb());
+    await tick(20);
+    const L = e => w.eval('league(' + e + ')');
+    T('leagues: Bronze V at 0, Silver at 500, Gold III at 1240, Platinum I at 1999, Diamond from 2000',
+      L(0).full === 'Bronze V' && L(499).full === 'Bronze I' && L(500).full === 'Silver V' && L(1240).full === 'Gold III' && L(1240).toNext === 60 &&
+      L(1240).next === 'Gold II' && L(1499).next === 'Platinum V' && L(1999).full === 'Platinum I' && L(1999).next === 'Diamond' && L(2000).full === 'Diamond' && L(2600).next === null);
+  }
+
   /* ================= a guest ================= */
   {
     const db = freshDb();
@@ -123,37 +141,52 @@ const text = el => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
     const $ = s => w.document.querySelector(s), $$ = s => Array.from(w.document.querySelectorAll(s));
     const went = []; w.eval('NAV = function (u) { window.__went.push(u); }'); w.__went = went;
     await tick(30);
-    T('the home screen boots for a guest with no errors', errors.length === 0 && !!$('#me'), errors.join(' | '));
+    T('the Hub boots for a guest with no errors', errors.length === 0 && !!$('#me'), errors.join(' | '));
+    T('the Hub has three tabs: Play, Review, Profile', $$('#tabs button').map(text).join() === 'Play,Review,Profile' && $('#tabs button.on').dataset.tab === 'play');
     T('it offers exactly two games: Settlers and Deal', $$('.gcard').length === 2 && $$('.gcard .gn').map(text).join('|') === 'Settlers|Deal');
     T('no other game is linked from anywhere on it', !/pool|duel|lastcard|headlands|mafia|penalty/i.test($('#view').innerHTML + $('#tabs').innerHTML));
     T('each game wears its art: the island and the card fan', !!$('.gcard.settlers svg.hexart') && $$('.gcard.deal .fcard').length === 4);
     T('a guest sees no ratings, no pass and no friends — and a way to sign in', $$('.rt').length === 0 && !$('.passbar') && !/Friends/.test(text($('#wrap'))) && !!$('[data-act="signin"]'));
-    T('four tabs: Home, Play, Friends, Profile', $$('#tabs button').map(text).join() === 'Home,Play,Friends,Profile' && $('#tabs button.on').dataset.tab === 'home');
+    w.tab('review');
+    T('Review says what is coming rather than showing an empty screen', /Coming next/.test(text($('.soon'))));
+    w.tab('play');
 
-    /* the one lobby: Settlers against bots, as a guest */
-    click(w, $('.big'));
-    T('Play opens the lobby for the chosen game', $('#tabs button.on').dataset.tab === 'play' && text($('h1')) === 'Settlers');
-    T('the table shows each bot with its rating beside its name', $$('.row .n1').slice(1).map(text).join('|') === 'Bazza1200|Shazza1100' && text($('.lbl .pill')) === 'Unrated');
+    /* Settlers' world */
+    click(w, $('.gcard.settlers'));
+    T('tapping a game opens its world: its own tabs, its title and a Hub button', $$('#tabs button').map(text).join() === 'Play,Leaderboard,Wardrobe,Profile' &&
+      text($('.whero h1')) === 'Settlers' && !!$('.whero [data-act="hub"]') && w.document.body.classList.contains('w-settlers'));
+    T('a guest’s rating card says unrated and offers sign-in', /Unrated/.test(text($('.rcard'))) && !!$('.rcard [data-act="signin"]'));
+    click(w, $('[data-sheet="bots"]'));
+    T('Play Bots shows the table with each bot’s rating beside its name', $$('#sheet .row .n1').slice(1).map(text).join('|') === 'Bazza1200|Shazza1100' && text($('#sheet .lbl .pill')) === 'Unrated');
     click(w, $('.pickbots[data-v="3"]'));
-    T('three bots seats Davo too', $$('.row .n1').map(text).join('|').endsWith('Davo1050'));
-    click(w, $('#startbtn'));
-    T('Start launches Settlers with the choices made here', went[0] === '../settlers/?bots=3&interval=60000&from=home', went[0]);
+    T('three bots seats Davo too', $$('#sheet .row .n1').map(text).join('|').endsWith('Davo1050'));
+    click(w, $('#sheetstart'));
+    T('Start launches Settlers with the choices made here', went[0] === '../settlers/?bots=3&interval=60000&from=home' && !$('#sheetwrap').classList.contains('show'), went[0]);
+    click(w, $('[data-sheet="bots"]'));
     click(w, $('.pickroll[data-v="custom"]'));
     type(w, $('#customin'), '3');
-    const tooFast = $('#startbtn').classList.contains('off') && $('#customin').classList.contains('bad');
+    const tooFast = $('#sheetstart').classList.contains('off') && $('#customin').classList.contains('bad');
     type(w, $('#customin'), '45');
-    click(w, $('#startbtn'));
+    click(w, $('#sheetstart'));
     T('a custom roll clock is carried through, and a bad one can’t start', tooFast && went[1] === '../settlers/?bots=3&interval=45000&from=home', went[1]);
     T('the lobby remembers your choices', JSON.parse(w.localStorage.getItem('it_home')).bots === 3 && JSON.parse(w.localStorage.getItem('it_home')).custom === 45);
-    click(w, $('.pickmode[data-v="friends"]'));
-    T('Settlers with friends says Coming Soon rather than pretending', text($('.soon')) === 'Coming Soon' && !$('#startbtn'));
+    T('Quick Match says what it will start', /Unrated · 3 bots · roll every 45s/.test(text($('#startbtn'))), text($('#startbtn')));
+    click(w, $('#startbtn'));
+    T('Quick Match starts it straight away', went[2] === '../settlers/?bots=3&interval=45000&from=home', went[2]);
+    click(w, $('[data-sheet="friend"]'));
+    T('Settlers with friends says Coming Soon rather than pretending', /Coming Soon/.test(text($('#sheet .soon'))) && !$('#sheetstart'));
+    click(w, $('#sheetwrap'));
 
-    /* Deal is rated: a guest is asked to sign in, and then carries on */
-    click(w, $('.pickgame[data-v="deal"]')); click(w, $('.pickmode[data-v="bots"]'));
-    T('Deal’s table seats Bazza and Shazza at their ratings', $$('.row .n1').slice(1).map(text).join('|') === 'Bazza1100|Shazza1100');
+    /* back to the Hub, into Deal: rated, so a guest is asked to sign in and then carries on */
+    click(w, $('.whero [data-act="hub"]'));
+    T('the Hub button goes back to the Hub', $$('#tabs button').map(text).join() === 'Play,Review,Profile' && $$('.gcard').length === 2);
+    click(w, $('.gcard.deal'));
+    click(w, $('[data-sheet="bots"]'));
+    T('Deal’s table seats Bazza and Shazza at their ratings', $$('#sheet .row .n1').slice(1).map(text).join('|') === 'Bazza1100|Shazza1100');
+    click(w, $('#sheetwrap'));
     const before = went.length;
     click(w, $('#startbtn'));
-    T('starting Deal as a guest opens sign-in instead of the table', went.length === before && $('#sheetwrap').classList.contains('show') && !!$('#acctuser'));
+    T('Quick Match in Deal as a guest opens sign-in instead of the table', went.length === before && $('#sheetwrap').classList.contains('show') && !!$('#acctuser'));
     $('#acctuser').value = 'josh'; $('#acctpass').value = 'wrong';
     click(w, $('[data-act="dosignin"]')); await tick(30);
     T('a wrong password says so and keeps what you typed', /wrong username or password/i.test(text($('#sheet .err'))) && $('#acctuser').value === 'josh' && went.length === before);
@@ -171,53 +204,72 @@ const text = el => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
     const went = []; w.__went = went; w.eval('NAV = function (u) { window.__went.push(u); }');
     await tick(80);
     T('signed in: your name, and the month’s pass with its tier', text($('#me .nm')) === 'Josh' && text($('.passbar')) === 'December Pass · Tier 12' && $('.passbar .bar i').style.width === '60%', text($('#me')));
-    T('your rating sits beside each game’s name', text($('.gcard.settlers .gn')) === 'Settlers1105' && text($('.gcard.deal .gn')) === 'Deal1240' &&
-      $('.gcard.settlers .gn .rt').parentNode === $('.gcard.settlers .gn'));
-    T('friends show with the rating for the chosen game beside the name', $$('#wrap .row .n1').filter(e => /Sam|Kat/.test(text(e))).map(text).join('|') === 'Sam1166|Kat1000');
+    T('your rating and league sit with each game', text($('.gcard.settlers .gn')) === 'Settlers1105' && text($('.gcard.deal .gn')) === 'Deal1240' &&
+      text($('.gcard.settlers .gem')) === 'Gold IV' && text($('.gcard.deal .gem')) === 'Gold III');
+    T('Jump Back In lists a table you can walk back to', /Deal · Room 7KQ2/.test(text($('#wrap'))) && $('[data-act="nav"]').dataset.url === '../coastline/?join=7KQ2&from=home');
+
+    /* Deal's world */
     click(w, $('.gcard.deal'));
-    T('choosing Deal switches the ratings and the Play button', text($('.big')) === 'Play Deal' && $$('#wrap .row .n1').some(e => text(e) === 'Sam1180') && $('.gcard.deal').classList.contains('on'));
-    T('Your Games lists a table you can walk back to', /Deal · Room 7KQ2/.test(text($('#wrap'))) && $('[data-act="nav"]').dataset.url === '../coastline/?join=7KQ2&from=home');
-    T('a friend wears their own avatar', /<svg/.test($$('#wrap .row').filter(r => /Sam/.test(text(r)))[0].querySelector('.av').innerHTML));
-
-    /* challenge a friend */
-    click(w, $$('[data-act="challenge"]')[0]);
-    T('Challenge asks which game, and Settlers is honest about not being ready', /Challenge Sam/.test(text($('#sheet h3'))) && !!$('#sheet .btn.off'));
-    click(w, $('[data-act="challengedeal"]'));
-    T('challenging to Deal hosts a room and invites them', went[0] === '../coastline/?invite=' + F1 + '&from=home', went[0]);
-
-    /* rooms */
-    w.tab('play'); click(w, $('.pickgame[data-v="deal"]')); click(w, $('.pickmode[data-v="friends"]'));
-    click(w, $('[data-act="host"]'));
+    T('the rating card: your number, your league and how far to the next', text($('.rcard .rnum')) === '1240' && text($('.rcard .gem')) === 'Gold III' && text($('.rcard .rsub')) === '60 to Gold II');
+    T('Ranked is locked until Diamond, and says so', /Ranked · locked/.test(text($('.ranked'))) && /Unlocks at Diamond \(2000\)/.test(text($('.ranked'))));
+    T('Quick Match in Deal is rated against Bazza and Shazza', /Rated · you vs Bazza and Shazza/.test(text($('#startbtn'))));
+    click(w, $('[data-sheet="friend"]'));
+    T('Play A Friend lists friends with their Deal rating to challenge', $$('#sheet .row .n1').map(text).join('|') === 'Sam1180|Kat1000');
+    click(w, $('#sheet [data-act="host"]'));
+    click(w, $('[data-sheet="friend"]'));
     type(w, $('#joinin'), 'ab'); click(w, $('[data-act="join"]'));
     const n = went.length;
     type(w, $('#joinin'), 'abcd'); click(w, $('[data-act="join"]'));
-    T('Host A Room and Join both go straight to the table', went[1] === '../coastline/?host=1&from=home' && n === 2 && went[2] === '../coastline/?join=ABCD&from=home', went.slice(1).join(' '));
+    T('Host A Room and Join both go straight to the table', went[0] === '../coastline/?host=1&from=home' && n === 1 && went[1] === '../coastline/?join=ABCD&from=home', went.join(' '));
+    click(w, $('[data-sheet="friend"]'));
+    click(w, $$('#sheet [data-act="challenge"]')[0]);
+    T('Challenge asks which game, and Settlers is honest about not being ready', /Challenge Sam/.test(text($('#sheet h3'))) && !!$('#sheet .btn.off'));
+    click(w, $('[data-act="challengedeal"]'));
+    T('challenging to Deal hosts a room and invites them', went[2] === '../coastline/?invite=' + F1 + '&from=home', went[2]);
 
-    /* friends tab */
-    w.tab('friends');
-    T('Friends shows your code and everyone with a Challenge button', text($('.codebox b')) === 'K7Q2MX' && $$('[data-act="challenge"]').length === 2 && !!$('#friendcode'));
-    click(w, $$('[data-act="unfriend"]')[1]); await tick(40);
-    T('removing a friend removes them', $$('[data-act="challenge"]').length === 1 && db.rpcs.some(r => r[0] === 'remove_friend' && r[1].p_id === F2));
+    w.tab('board'); await tick(40);
+    T('the leaderboard ranks real players best first, you highlighted, no bots', $$('.row.lb').map(r => text(r.querySelector('.n1'))).join('|') === 'Josh (you)|Sam' &&
+      !!$('.row.lb.you') && $$('.row.lb .elo').map(text).join() === '1240,1180');
+    click(w, $('.boardtab[data-v="friends"]'));
+    T('Friends shows you and your friends by rating', $$('.row.lb').map(r => text(r.querySelector('.n1'))).join('|') === 'Josh (you)|Sam|Kat');
+    w.tab('me'); await tick(40);
+    T('your Deal profile: rating, league, record and recent games', text($('.bigrate .rnum')) === '1240' && text($('.bigrate .gem')) === 'Gold III' &&
+      $$('.statgrid b').map(text).join() === '31,17,14,55%' && $$('.res.w').length === 1 && /vs Sam/.test(text($('#wrap'))));
+    w.tab('wardrobe');
+    const slots = $$('.tile').map(t => w.eval('Pass.item(' + JSON.stringify(t.dataset.id) + ').slot'));
+    T('Deal’s wardrobe holds Deal’s tables and card backs plus your look, and nothing from Settlers', slots.length > 0 && slots.indexOf('d_felt') >= 0 && slots.indexOf('d_back') >= 0 &&
+      slots.every(sl => ['d_felt', 'd_back', 'avatar', 'frame', 'banner', 'title'].indexOf(sl) >= 0));
+    T('and says nothing in it is random', /Nothing is random, ever/.test(text($('.passhead'))));
 
-    /* profile: ratings, the pass, equipping */
-    w.tab('profile');
-    T('Profile lists a rating and record per game', $$('.stat').map(text).join('|') === 'Settlers11056 W · 8 L|Deal124017 W · 14 L', $$('.stat').map(text).join('|'));
-    T('the pass shows all thirty tiers, twelve of them unlocked', $$('.tile').length === 30 && $$('.tile.locked').length === 18 && /Coastline/.test(text($('.passhead'))) && /60 \/ 100 XP/.test(text($('.passhead'))));
+    /* equipping, in Settlers' wardrobe */
+    click(w, $('[data-act="hub"]'));
+    click(w, $('.gcard.settlers')); w.tab('wardrobe');
     const tile = id => $('.tile[data-id="' + SEASON + ':' + id + '"]');
     click(w, tile(5)); await tick(20);
     T('tapping an unlocked item equips it: on screen, on this device, in the database',
       tile(5).classList.contains('worn') && JSON.parse(w.localStorage.getItem('it_loadout')).s_color === SEASON + ':5' &&
       db.profiles[0].loadout.s_color === SEASON + ':5');
     click(w, tile(1)); await tick(20);
-    T('equipping an avatar changes the one you wear', /<svg/.test($('.hero .av').innerHTML) && db.profiles[0].loadout.avatar === SEASON + ':1');
+    T('equipping an avatar changes the one you wear', db.profiles[0].loadout.avatar === SEASON + ':1' && (w.tab('play'), /<svg/.test($('.rcard .av').innerHTML)));
+    w.tab('wardrobe');
     click(w, tile(5)); await tick(20);
     T('tapping it again takes it off', !tile(5).classList.contains('worn') && db.profiles[0].loadout.s_color === undefined && db.profiles[0].loadout.avatar === SEASON + ':1');
     const calls = db.rpcs.filter(r => r[0] === 'set_loadout').length;
     click(w, tile(20)); await tick(20);
     T('a locked item can’t be equipped and nothing is sent', !tile(20).classList.contains('worn') && db.rpcs.filter(r => r[0] === 'set_loadout').length === calls && /Unlocks At Tier 20/.test(text($('#toasts'))));
     db.refuseLoadout = true;
-    click(w, tile(3)); await tick(30);
-    T('if the database refuses, the screen goes back to the truth', !tile(3).classList.contains('worn') && JSON.parse(w.localStorage.getItem('it_loadout')).d_felt === undefined && /Could Not Save/.test(text($('#toasts'))));
+    click(w, tile(8)); await tick(30);
+    T('if the database refuses, the screen goes back to the truth', !tile(8).classList.contains('worn') && JSON.parse(w.localStorage.getItem('it_loadout')).s_robber === undefined && /Could Not Save/.test(text($('#toasts'))));
+    db.refuseLoadout = false;
+
+    /* the Hub's profile */
+    click(w, $('[data-act="hub"]')); w.tab('profile');
+    T('Profile lists a rating, league and record per game', $$('.stat').map(text).join('|') === 'Settlers1105Gold IV6 W · 8 L|Deal1240Gold III17 W · 14 L', $$('.stat').map(text).join('|'));
+    T('Profile shows your friend code and everyone with a Challenge button', text($('.codebox b')) === 'K7Q2MX' && $$('[data-act="challenge"]').length === 2 && !!$('#friendcode'));
+    const pslots = $$('.tile').map(t => w.eval('Pass.item(' + JSON.stringify(t.dataset.id) + ').slot'));
+    T('the Hub’s pass holds what follows you everywhere: avatar, frame, banner, title', pslots.length > 0 && pslots.every(sl => ['avatar', 'frame', 'banner', 'title'].indexOf(sl) >= 0));
+    click(w, $$('[data-act="unfriend"]')[1]); await tick(40);
+    T('removing a friend removes them', $$('[data-act="challenge"]').length === 1 && db.rpcs.some(r => r[0] === 'remove_friend' && r[1].p_id === F2));
     click(w, $('[data-act="signout"]')); await tick(60);
     T('signing out clears what this device was wearing', w.localStorage.getItem('it_loadout') === '{}' && !!$('[data-act="signin"]') && $$('.rt').length === 0);
     T('no page errors signed in', errors.length === 0, errors.join(' | '));
@@ -229,8 +281,9 @@ const text = el => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
     const { w, errors } = boot('home', 'https://infinite-table.test/home/?game=deal', db);
     const $ = s => w.document.querySelector(s);
     await tick(80);
-    T('before home.sql is run: the Deal rating still shows, from where Deal keeps it', text($('.gcard.deal .gn')) === 'Deal1240' && $('.gcard.deal').classList.contains('on'));
-    T('and the pass stays out of sight rather than showing a made-up zero', !$('.passbar') && (w.tab('profile'), !$('.tile')) && errors.length === 0, errors.join(' | '));
+    T('Deal’s way back lands in Deal’s world; before home.sql the rating still shows, from where Deal keeps it',
+      text($('.whero h1')) === 'Deal' && text($('.rcard .rnum')) === '1240');
+    T('and the pass stays out of sight rather than showing a made-up zero', (w.tab('wardrobe'), !$('.tile')) && (w.hub(), w.tab('profile'), !$('.tile') && !$('.passbar')) && errors.length === 0, errors.join(' | '));
   }
 
   /* ================= Settlers, launched from home ================= */
