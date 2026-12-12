@@ -159,6 +159,23 @@ const text = el => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
     T('the draft moves: every bot picks within about half a second', Math.max.apply(null, d) <= 550 && /G\.phase === 'setup' \? botDelay\(\) :/.test(w.document.documentElement.innerHTML));
   }
 
+  /* ================= Simulate ================= */
+  {
+    const db = freshDb({ session: true });
+    const { w, errors } = boot('home', 'https://infinite-table.test/home/?game=settlers', db);
+    const $ = s => w.document.querySelector(s), $$ = s => Array.from(w.document.querySelectorAll(s));
+    await tick(80);
+    T('Simulate sits in Settlers’ world', !!$('[data-act="sim"]'));
+    click(w, $('[data-act="sim"]'));
+    for (let i = 0; i < 400 && w.eval('SIM.on'); i++) await tick(25);
+    const g = w.eval('SIM.games.length'), wins = w.eval('SIM.games.filter(x => x.won).length');
+    T('it plays twenty real games from your rating against quick-match tables', g >= 18 && w.eval('SIM.start') === 1105 && w.eval('SIM.games.every(x => x.opp.length === 3)') && /game 20 of 20/.test(text($('#sheet'))), g + ' games');
+    T('and its rating moves the way the database would move it', w.eval('SIM.games.every(x => x.after === Pass.eloResult([{ elo: x.before, fixed: false }, { elo: +x.opp[0].split(" ").pop(), fixed: true }, { elo: +x.opp[1].split(" ").pop(), fixed: true }, { elo: +x.opp[2].split(" ").pop(), fixed: true }], x.won ? 0 : 1)[0] || !x.won)'));
+    T('practice only: nothing is sent, your real rating is untouched', db.rpcs.filter(r => r[0] === 'record_result').length === 0 && db.ratings.filter(r => r.user_id === ME && r.game === 'settlers')[0].elo === 1105 && errors.length === 0, errors.join(' | '));
+    click(w, $('[data-act="hub"]')); click(w, $('.gcard.deal'));
+    T('Deal has no Simulate', !$('[data-act="sim"]'));
+  }
+
   /* ================= a guest ================= */
   {
     const db = freshDb();

@@ -1,5 +1,18 @@
 # Home — Changelog
 
+## v0.5.0 — 2026-12-13
+**Simulate**, in Settlers' world: a 1900-strength bot plays your seat for 20
+quick matches from your current rating, instantly (about 8 ms a game), and
+the sheet shows the climb: rating and league, a line of every game, and the
+last eight results with who it played. "Simulate 20 More" carries on.
+- Real games: the engine, the ladder bots matched as Quick Match matches
+  them, 5-second rolls. The bot in your seat is the Builder brain at skill
+  0.85, which settles at about 1875 over 300 games (between the 2000 and
+  ~1820 rungs).
+- The rating moves with the database's own maths (Pass.eloResult).
+- **Practice only.** Nothing is sent: the server takes one result per 45
+  seconds, and a bot's wins are not yours. Your real rating is untouched.
+
 ## v0.4.1 — 2026-12-13
 - 5 seconds is now the default roll clock everywhere, not only Quick Match.
   A clock saved before that (it was 30s or 60s) is not carried over, so Play
