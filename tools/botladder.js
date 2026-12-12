@@ -3,10 +3,10 @@
    four-seat games are played in real time with each bot reacting at its own
    pace, and the results are fitted to Elo (the winner beats each loser),
    anchored so the full-strength Builder is 2000.
-   Usage: node tools/botladder.js [games] [seed]  → prints JSON rungs */
+   Usage: node tools/botladder.js [games] [seed] [rollMs=5000]  → prints JSON rungs */
 const S = require('../shared/settlers-rules.js');
 const KINDS = ['builder', 'trader', 'expander'];
-const SKILLS = [1, 0.6, 0.25, 0, -0.5, -1, -1.35, -1.6, -1.75, -1.85, -1.95];
+const SKILLS = [1, 0.7, 0.45, 0.25, 0.05, -0.2, -0.45, -0.7, -0.95, -1.2, -1.45];
 const RUNGS = [];
 KINDS.forEach(k => SKILLS.forEach(sk => RUNGS.push({ kind: k, skill: sk })));
 
@@ -53,7 +53,7 @@ function fit(results, anchor) {
   return R;
 }
 
-const N = +(process.argv[2] || 600), SEED = +(process.argv[3] || 1);
+const N = +(process.argv[2] || 600), SEED = +(process.argv[3] || 1), IV = +(process.argv[4] || 5000);
 const rnd = mulberry(SEED);
 const results = [];
 const wins = RUNGS.map(() => 0), seen = RUNGS.map(() => 0);
@@ -67,7 +67,7 @@ for (let i = 0; i < N; i++) {
     const pick = near ? (Math.floor(rnd() * 3) * SKILLS.length + Math.max(0, Math.min(SKILLS.length - 1, (centre % SKILLS.length) + Math.floor(rnd() * 5) - 2))) : Math.floor(rnd() * RUNGS.length);
     if (seats.indexOf(pick) < 0) seats.push(pick);
   }
-  const w = play(seats, SEED * 100000 + i, 30000);
+  const w = play(seats, SEED * 100000 + i, IV);
   if (w < 0) continue;
   results.push({ seats, w });
   seats.forEach(s => seen[s]++); wins[seats[w]]++;

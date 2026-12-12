@@ -174,9 +174,9 @@ const text = el => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
     T('the lobby remembers your choices', JSON.parse(w.localStorage.getItem('it_home')).bots === 3 && JSON.parse(w.localStorage.getItem('it_home')).custom === 45);
     const qm = w.eval('H.match.slice()'), qmr = qm.map(k => Pass.BOTS[k].rating.settlers);
     T('Quick Match names the three bots it matched, near your rating (a guest counts as 1000)', qm.length === 3 && new Set(qm).size === 3 &&
-      qmr.every(r => Math.abs(r - 1000) <= 250) && text($('#startbtn')).indexOf('Unrated · vs ' + qm.map(k => Pass.BOTS[k].name + ' ' + Pass.BOTS[k].rating.settlers).join(', ')) >= 0, text($('#startbtn')));
+      qmr.every(r => Math.abs(r - 1000) <= 250) && text($('#startbtn')).indexOf('Unrated · 5s rolls · vs ' + qm.map(k => Pass.BOTS[k].name + ' ' + Pass.BOTS[k].rating.settlers).join(', ')) >= 0, text($('#startbtn')));
     click(w, $('#startbtn'));
-    T('Quick Match seats exactly those bots, at your roll clock', went[2] === '../settlers/?bots=3&interval=45000&seat=' + qm.join(',') + '&from=home', went[2]);
+    T('Quick Match seats exactly those bots, always on 5-second rolls (the rated clock)', went[2] === '../settlers/?bots=3&interval=5000&seat=' + qm.join(',') + '&from=home', went[2]);
     click(w, $('[data-sheet="friend"]'));
     T('Settlers with friends says Coming Soon rather than pretending', /Coming Soon/.test(text($('#sheet .soon'))) && !$('#sheetstart'));
     click(w, $('#sheetwrap'));

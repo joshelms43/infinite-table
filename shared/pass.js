@@ -29,7 +29,7 @@
 
   /* the bots hold real accounts with fixed ratings */
   var BOTS = {
-    /* the full brains: Settlers' top rung (graded by tools/botladder.js) */
+    /* the full brains: Settlers' top rung (graded by tools/botladder.js at 5-second rolls) */
     bazza:  { id: 'ba22a000-0000-4000-8000-000000000001', name: 'Bazza',  kind: 'builder',  style: 'Builder',  skill: 1, rating: { settlers: 2000, deal: 1100 } },
     shazza: { id: '5a22a000-0000-4000-8000-000000000002', name: 'Shazza', kind: 'trader',   style: 'Trader',   skill: 1, rating: { settlers: 1990, deal: 1100 } },
     davo:   { id: 'da70a000-0000-4000-8000-000000000003', name: 'Davo',   kind: 'expander', style: 'Expander', skill: 1, rating: { settlers: 1980, deal: 1100 } },
@@ -37,36 +37,36 @@
        botMoveAt), each rung rated by thousands of bot-vs-bot games, so a
        quick match can seat players near your rating before there are people
        to seat. Labelled as bots everywhere they appear. */
-    kirra_w: { id: 'b0700000-0000-4000-8000-000000000001', name: 'kirra_w', kind: 'expander', style: 'Expander', skill: 0.6, ladder: true, rating: { settlers: 1890 } },
-    jono_b: { id: 'b0700000-0000-4000-8000-000000000002', name: 'jono_b', kind: 'trader', style: 'Trader', skill: 0.6, ladder: true, rating: { settlers: 1880 } },
-    tash22: { id: 'b0700000-0000-4000-8000-000000000003', name: 'tash22', kind: 'builder', style: 'Builder', skill: 0.6, ladder: true, rating: { settlers: 1840 } },
-    lozza: { id: 'b0700000-0000-4000-8000-000000000004', name: 'lozza', kind: 'expander', style: 'Expander', skill: 0.25, ladder: true, rating: { settlers: 1790 } },
-    bec_r: { id: 'b0700000-0000-4000-8000-000000000005', name: 'bec.r', kind: 'trader', style: 'Trader', skill: 0.25, ladder: true, rating: { settlers: 1770 } },
-    dazza88: { id: 'b0700000-0000-4000-8000-000000000006', name: 'dazza88', kind: 'builder', style: 'Builder', skill: 0.25, ladder: true, rating: { settlers: 1730 } },
-    shell_c: { id: 'b0700000-0000-4000-8000-000000000007', name: 'shell_c', kind: 'expander', style: 'Expander', skill: 0, ladder: true, rating: { settlers: 1670 } },
-    jacko: { id: 'b0700000-0000-4000-8000-000000000008', name: 'jacko', kind: 'trader', style: 'Trader', skill: 0, ladder: true, rating: { settlers: 1650 } },
-    tilly_p: { id: 'b0700000-0000-4000-8000-000000000009', name: 'tilly.p', kind: 'builder', style: 'Builder', skill: 0, ladder: true, rating: { settlers: 1610 } },
-    macca: { id: 'b0700000-0000-4000-8000-000000000010', name: 'macca', kind: 'trader', style: 'Trader', skill: -0.5, ladder: true, rating: { settlers: 1500 } },
-    robbo: { id: 'b0700000-0000-4000-8000-000000000011', name: 'robbo', kind: 'expander', style: 'Expander', skill: -0.5, ladder: true, rating: { settlers: 1490 } },
-    steph_k: { id: 'b0700000-0000-4000-8000-000000000012', name: 'steph_k', kind: 'builder', style: 'Builder', skill: -0.5, ladder: true, rating: { settlers: 1410 } },
-    hamo: { id: 'b0700000-0000-4000-8000-000000000013', name: 'hamo', kind: 'expander', style: 'Expander', skill: -1, ladder: true, rating: { settlers: 1350 } },
-    deano: { id: 'b0700000-0000-4000-8000-000000000014', name: 'deano', kind: 'trader', style: 'Trader', skill: -1, ladder: true, rating: { settlers: 1340 } },
-    pip: { id: 'b0700000-0000-4000-8000-000000000015', name: 'pip', kind: 'builder', style: 'Builder', skill: -1, ladder: true, rating: { settlers: 1300 } },
-    kez: { id: 'b0700000-0000-4000-8000-000000000016', name: 'kez', kind: 'expander', style: 'Expander', skill: -1.35, ladder: true, rating: { settlers: 1210 } },
-    fitzy: { id: 'b0700000-0000-4000-8000-000000000017', name: 'fitzy', kind: 'trader', style: 'Trader', skill: -1.35, ladder: true, rating: { settlers: 1190 } },
-    nat_j: { id: 'b0700000-0000-4000-8000-000000000018', name: 'nat.j', kind: 'builder', style: 'Builder', skill: -1.35, ladder: true, rating: { settlers: 1140 } },
-    brett_w: { id: 'b0700000-0000-4000-8000-000000000019', name: 'brett_w', kind: 'expander', style: 'Expander', skill: -1.6, ladder: true, rating: { settlers: 990 } },
-    mel_o: { id: 'b0700000-0000-4000-8000-000000000020', name: 'mel.o', kind: 'trader', style: 'Trader', skill: -1.6, ladder: true, rating: { settlers: 970 } },
-    sully: { id: 'b0700000-0000-4000-8000-000000000021', name: 'sully', kind: 'builder', style: 'Builder', skill: -1.6, ladder: true, rating: { settlers: 950 } },
-    kylie_t: { id: 'b0700000-0000-4000-8000-000000000022', name: 'kylie_t', kind: 'trader', style: 'Trader', skill: -1.75, ladder: true, rating: { settlers: 810 } },
-    benno: { id: 'b0700000-0000-4000-8000-000000000023', name: 'benno', kind: 'expander', style: 'Expander', skill: -1.75, ladder: true, rating: { settlers: 800 } },
-    gemma_s: { id: 'b0700000-0000-4000-8000-000000000024', name: 'gemma.s', kind: 'builder', style: 'Builder', skill: -1.75, ladder: true, rating: { settlers: 780 } },
-    woody: { id: 'b0700000-0000-4000-8000-000000000025', name: 'woody', kind: 'trader', style: 'Trader', skill: -1.85, ladder: true, rating: { settlers: 600 } },
-    tazz: { id: 'b0700000-0000-4000-8000-000000000026', name: 'tazz', kind: 'expander', style: 'Expander', skill: -1.85, ladder: true, rating: { settlers: 590 } },
-    clancy: { id: 'b0700000-0000-4000-8000-000000000027', name: 'clancy', kind: 'builder', style: 'Builder', skill: -1.85, ladder: true, rating: { settlers: 580 } },
-    ruby_d: { id: 'b0700000-0000-4000-8000-000000000028', name: 'ruby_d', kind: 'expander', style: 'Expander', skill: -1.95, ladder: true, rating: { settlers: 230 } },
-    gaz: { id: 'b0700000-0000-4000-8000-000000000029', name: 'gaz', kind: 'trader', style: 'Trader', skill: -1.95, ladder: true, rating: { settlers: 190 } },
-    noosa_nic: { id: 'b0700000-0000-4000-8000-000000000030', name: 'noosa_nic', kind: 'builder', style: 'Builder', skill: -1.95, ladder: true, rating: { settlers: 170 } }
+    kirra_w: { id: 'b0700000-0000-4000-8000-000000000001', name: 'kirra_w', kind: 'expander', style: 'Expander', skill: 0.7, ladder: true, rating: { settlers: 1840 } },
+    jono_b: { id: 'b0700000-0000-4000-8000-000000000002', name: 'jono_b', kind: 'trader', style: 'Trader', skill: 0.7, ladder: true, rating: { settlers: 1820 } },
+    tash22: { id: 'b0700000-0000-4000-8000-000000000003', name: 'tash22', kind: 'builder', style: 'Builder', skill: 0.7, ladder: true, rating: { settlers: 1810 } },
+    lozza: { id: 'b0700000-0000-4000-8000-000000000004', name: 'lozza', kind: 'expander', style: 'Expander', skill: 0.45, ladder: true, rating: { settlers: 1650 } },
+    bec_r: { id: 'b0700000-0000-4000-8000-000000000005', name: 'bec.r', kind: 'trader', style: 'Trader', skill: 0.45, ladder: true, rating: { settlers: 1620 } },
+    dazza88: { id: 'b0700000-0000-4000-8000-000000000006', name: 'dazza88', kind: 'builder', style: 'Builder', skill: 0.45, ladder: true, rating: { settlers: 1570 } },
+    shell_c: { id: 'b0700000-0000-4000-8000-000000000007', name: 'shell_c', kind: 'trader', style: 'Trader', skill: 0.25, ladder: true, rating: { settlers: 1430 } },
+    jacko: { id: 'b0700000-0000-4000-8000-000000000008', name: 'jacko', kind: 'expander', style: 'Expander', skill: 0.25, ladder: true, rating: { settlers: 1430 } },
+    tilly_p: { id: 'b0700000-0000-4000-8000-000000000009', name: 'tilly.p', kind: 'builder', style: 'Builder', skill: 0.25, ladder: true, rating: { settlers: 1400 } },
+    macca: { id: 'b0700000-0000-4000-8000-000000000010', name: 'macca', kind: 'expander', style: 'Expander', skill: 0.05, ladder: true, rating: { settlers: 1260 } },
+    robbo: { id: 'b0700000-0000-4000-8000-000000000011', name: 'robbo', kind: 'trader', style: 'Trader', skill: 0.05, ladder: true, rating: { settlers: 1230 } },
+    steph_k: { id: 'b0700000-0000-4000-8000-000000000012', name: 'steph_k', kind: 'builder', style: 'Builder', skill: 0.05, ladder: true, rating: { settlers: 1210 } },
+    hamo: { id: 'b0700000-0000-4000-8000-000000000013', name: 'hamo', kind: 'expander', style: 'Expander', skill: -0.2, ladder: true, rating: { settlers: 1050 } },
+    deano: { id: 'b0700000-0000-4000-8000-000000000014', name: 'deano', kind: 'trader', style: 'Trader', skill: -0.2, ladder: true, rating: { settlers: 1020 } },
+    pip: { id: 'b0700000-0000-4000-8000-000000000015', name: 'pip', kind: 'builder', style: 'Builder', skill: -0.2, ladder: true, rating: { settlers: 970 } },
+    kez: { id: 'b0700000-0000-4000-8000-000000000016', name: 'kez', kind: 'expander', style: 'Expander', skill: -0.45, ladder: true, rating: { settlers: 940 } },
+    fitzy: { id: 'b0700000-0000-4000-8000-000000000017', name: 'fitzy', kind: 'trader', style: 'Trader', skill: -0.45, ladder: true, rating: { settlers: 870 } },
+    nat_j: { id: 'b0700000-0000-4000-8000-000000000018', name: 'nat.j', kind: 'builder', style: 'Builder', skill: -0.45, ladder: true, rating: { settlers: 800 } },
+    brett_w: { id: 'b0700000-0000-4000-8000-000000000019', name: 'brett_w', kind: 'expander', style: 'Expander', skill: -0.7, ladder: true, rating: { settlers: 750 } },
+    mel_o: { id: 'b0700000-0000-4000-8000-000000000020', name: 'mel.o', kind: 'trader', style: 'Trader', skill: -0.7, ladder: true, rating: { settlers: 730 } },
+    sully: { id: 'b0700000-0000-4000-8000-000000000021', name: 'sully', kind: 'builder', style: 'Builder', skill: -0.7, ladder: true, rating: { settlers: 700 } },
+    kylie_t: { id: 'b0700000-0000-4000-8000-000000000022', name: 'kylie_t', kind: 'expander', style: 'Expander', skill: -0.95, ladder: true, rating: { settlers: 640 } },
+    benno: { id: 'b0700000-0000-4000-8000-000000000023', name: 'benno', kind: 'trader', style: 'Trader', skill: -0.95, ladder: true, rating: { settlers: 610 } },
+    gemma_s: { id: 'b0700000-0000-4000-8000-000000000024', name: 'gemma.s', kind: 'builder', style: 'Builder', skill: -0.95, ladder: true, rating: { settlers: 590 } },
+    woody: { id: 'b0700000-0000-4000-8000-000000000025', name: 'woody', kind: 'trader', style: 'Trader', skill: -1.2, ladder: true, rating: { settlers: 450 } },
+    tazz: { id: 'b0700000-0000-4000-8000-000000000026', name: 'tazz', kind: 'expander', style: 'Expander', skill: -1.2, ladder: true, rating: { settlers: 440 } },
+    clancy: { id: 'b0700000-0000-4000-8000-000000000027', name: 'clancy', kind: 'builder', style: 'Builder', skill: -1.2, ladder: true, rating: { settlers: 400 } },
+    ruby_d: { id: 'b0700000-0000-4000-8000-000000000028', name: 'ruby_d', kind: 'trader', style: 'Trader', skill: -1.45, ladder: true, rating: { settlers: 220 } },
+    gaz: { id: 'b0700000-0000-4000-8000-000000000029', name: 'gaz', kind: 'expander', style: 'Expander', skill: -1.45, ladder: true, rating: { settlers: 210 } },
+    noosa_nic: { id: 'b0700000-0000-4000-8000-000000000030', name: 'noosa_nic', kind: 'builder', style: 'Builder', skill: -1.45, ladder: true, rating: { settlers: 150 } }
   };
   var SETTLERS_BOTS = ['bazza', 'shazza', 'davo'];   /* seated strongest first */
   function botByKind(kind) {

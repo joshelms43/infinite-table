@@ -1,5 +1,20 @@
 # Home — Changelog
 
+## v0.4.0 — 2026-12-13
+Quick Match is a 5-second game.
+- Settlers' Quick Match always rolls every 5 seconds: one rated clock, so
+  ratings compare, and a game takes minutes. The button says so. Play Bots
+  gains 5s as a choice beside 20s, 30s, 60s and Custom.
+- The ladder is regraded at 5-second rolls (`tools/botladder.js` now takes
+  the clock and defaults to 5s). A fast clock punishes a slow, hesitant bot
+  far harder than a 30-second one: at 5s the old skill steps fell below zero,
+  so the steps were respaced (1 down to -1.45) and graded again, 7,000
+  games, two seeds. The ladder now runs 150 to 2000 with no gap wider than
+  180. The weakest Builder measured about 0 with wide noise and is set at
+  150, just above the floor.
+- `supabase/home.sql` carries the new ratings (run it again; safe), and
+  `setup-all.sql` is rebuilt from it.
+
 ## v0.3.0 — 2026-12-12
 Settlers gets a full ladder to climb before there are people on it.
 - **Quick Match seats three bots near your rating.** Thirty-three Settlers

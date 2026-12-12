@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<!-- Home — Infinite Table. Version: 0.3.0
+<!-- Home — Infinite Table. Version: 0.4.0
      One front door, two levels. The Hub (Play · Review · Profile) lists the
      games; tapping one opens that game's own world (Play · Leaderboard ·
      Wardrobe · Profile) with its own look, a rating card with its league
@@ -261,11 +261,11 @@ body.w-deal .wbar h1{font-family:'Lilita One',cursive;font-weight:400}
 <div id="sheetwrap"><div id="sheet"></div></div>
 <div id="toasts"></div>
 
-<script src="../shared/config.js?v=0.3.0"></script>
-<script src="../shared/tablekit.js?v=0.3.0"></script>
-<script src="../shared/pass.js?v=0.3.0"></script>
-<script src="../shared/identity.js?v=0.3.0"></script>
-<script src="../shared/account.js?v=0.3.0"></script>
+<script src="../shared/config.js?v=0.4.0"></script>
+<script src="../shared/tablekit.js?v=0.4.0"></script>
+<script src="../shared/pass.js?v=0.4.0"></script>
+<script src="../shared/identity.js?v=0.4.0"></script>
+<script src="../shared/account.js?v=0.4.0"></script>
 <script>
 'use strict';
 var VERSION = '0.2.0';
@@ -309,7 +309,9 @@ H.loadout = Pass.saved();
 function remember() {
   try { localStorage.setItem('it_home', JSON.stringify({ game: H.game, bots: H.bots, interval: H.interval, custom: H.custom, customOn: H.customOn })); } catch (e) {}
 }
-var PRESETS = [20000, 30000, 60000], MIN_S = 5, MAX_S = 300;
+var PRESETS = [5000, 20000, 30000, 60000], MIN_S = 5, MAX_S = 300;
+/* a rated quick match is always the same clock, so ratings compare: 5-second rolls, a game of minutes */
+var QUICK_MS = 5000;
 function customOk() { return H.custom === Math.round(H.custom) && H.custom >= MIN_S && H.custom <= MAX_S; }
 
 function signedIn() { return !!(ID.user && ID.profile); }
@@ -472,7 +474,7 @@ function gem(elo, cls) {
 /* ================= the two worlds ================= */
 var WORLD = {
   deal: { meta: '2–5 players · about 6 min', quick: 'Rated · you vs Bazza and Shazza', friendOk: true },
-  settlers: { meta: 'Real-time · roll every few seconds', quick: function () { return (signedIn() ? 'Rated' : 'Unrated') + ' · vs ' + match().map(function (k) { return Pass.BOTS[k].name + ' ' + Pass.BOTS[k].rating.settlers; }).join(', '); }, friendOk: false }
+  settlers: { meta: 'Real-time · roll every few seconds', quick: function () { return (signedIn() ? 'Rated' : 'Unrated') + ' · 5s rolls · vs ' + match().map(function (k) { return Pass.BOTS[k].name + ' ' + Pass.BOTS[k].rating.settlers; }).join(', '); }, friendOk: false }
 };
 /* who a Settlers quick match seats: three bots off the ladder near your
    rating, picked once and kept until you play, so the button tells the truth */
@@ -776,8 +778,7 @@ function launch(quick) {
   if (H.game === 'settlers') {
     if (H.customOn && !customOk()) return;
     remember(); closeSheet();
-    var iv = H.customOn ? H.custom * 1000 : H.interval;
-    if (quick) { var m = match(); H.match = null; NAV('../settlers/?bots=3&interval=' + iv + '&seat=' + m.join(',') + '&from=home'); return; }
+    if (quick) { var m = match(); H.match = null; NAV('../settlers/?bots=3&interval=' + QUICK_MS + '&seat=' + m.join(',') + '&from=home'); return; }
     NAV(launchUrl()); return;
   }
   needAccount(function () { closeSheet(); NAV(launchUrl()); });
