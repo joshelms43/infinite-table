@@ -1127,6 +1127,37 @@
     }
     return null;
   }
+  /* a weaker bot: the same brain with a skill from 1 (the full brain) down
+     to -2 (barely playing). It drafts somewhere legal but unplanned, dithers when it
+     could act, passes up trades it wanted, and (botDelayScale) reacts more
+     slowly. Discards and the robber are never skipped: the table waits on
+     them. `rnd` is the caller's random source, so a seeded sim replays.
+     Every move it returns is one the full brain would also allow. */
+  function botMoveAt(g, seat, kind, skill, rnd) {
+    if (skill == null || skill >= 1) return botMove(g, seat, kind);
+    var miss = 1 - Math.max(-2, skill);
+    rnd = rnd || Math.random;
+    if (g.phase === 'setup') {
+      if (setupSeat(g) !== seat) return null;
+      if (rnd() < Math.min(1, miss * 0.8)) {
+        var opts = g.setup.step === 'settle' ? legalSettles(g, seat) : legalRoads(g, seat);
+        if (opts.length) {
+          var pick = opts[Math.floor(rnd() * opts.length)];
+          return g.setup.step === 'settle' ? { t: 'settle', v: pick } : { t: 'road', e: pick };
+        }
+      }
+      return botMove(g, seat, kind);
+    }
+    var mv = botMove(g, seat, kind);
+    if (!mv || g.phase !== 'play') return mv;
+    if (mv.t === 'accept') return rnd() < Math.min(1, miss * 0.5) ? { t: 'decline', id: mv.id } : mv;
+    if (mv.t === 'decline') return mv;
+    /* up to skill 0 it hesitates up to 60% of the time; below 0 that climbs
+       to 99% at -2, so every rung down the ladder really is worse */
+    var dither = miss <= 1 ? miss * 0.6 : 0.6 + Math.min(1, (miss - 1) / 2) * 0.39;
+    return rnd() < dither ? null : mv;
+  }
+  function botDelayScale(skill) { return 1 + 1.5 * (1 - Math.max(-2, Math.min(1, skill == null ? 1 : skill))); }
   function overLimit(p) { return handSize(p.hand) > DISCARD_OVER - 1; }
   function planAction(pl) {
     if (pl.kind === 'city') return { t: 'city', v: pl.v };
@@ -1295,7 +1326,7 @@
     legalSettles: legalSettles, legalRoads: legalRoads, settleOk: settleOk, roadOk: roadOk,
     robberVictims: robberVictims, roadLength: roadLength, playableDev: playableDev,
     settlesOf: settlesOf, citiesOf: citiesOf, spotValue: spotValue,
-    botMove: botMove, goalPlan: goalPlan, robberPick: robberPick, autoDiscard: autoDiscard,
+    botMove: botMove, botMoveAt: botMoveAt, botDelayScale: botDelayScale, goalPlan: goalPlan, robberPick: robberPick, autoDiscard: autoDiscard,
     audit: audit, expected: expected, redsApart: redsApart
   };
   global.Settlers = api;

@@ -1,5 +1,18 @@
 # Settlers — Changelog
 
+## v0.5.0 — 2026-12-12
+Bots with a skill. The same three brains (Builder, Trader, Expander) now
+come in strengths from 1 (the full brain) down to -2 (barely playing):
+`Settlers.botMoveAt(g, seat, kind, skill, rnd)` drafts somewhere legal but
+unplanned, hesitates when it could act, passes up trades it wanted, and
+`botDelayScale(skill)` makes it react slower. Discards and the robber are
+never skipped, and every move it sends is one the full brain would allow.
+Launched with `&seat=kez,nat_j,brett_w` (the home screen's quick match),
+the table seats those bots by name, personality and skill and reports the
+game against their own accounts; Play Again keeps the same table. Without
+it, or with a seat list naming no real bot, it is Bazza, Shazza and Davo as
+before.
+
 ## v0.4.0 — 2026-11-21
 Settlers joins the home screen: rated games, pass cosmetics, no menu.
 - Launched from the new home screen (`/home/`) with `?bots=N&interval=MS&from=home`,

@@ -1,5 +1,42 @@
 # Home — Changelog
 
+## v0.3.0 — 2026-12-12
+Settlers gets a full ladder to climb before there are people on it.
+- **Quick Match seats three bots near your rating.** Thirty-three Settlers
+  bots now span about 170 to 2000: Bazza, Shazza and Davo are the full
+  brains at the top (~2000), and thirty more labelled bot accounts fill the
+  rungs below. The button names who you'll face ("vs kez 1210, nat.j 1140,
+  brett_w 990") and that is exactly the table you get; the next quick match
+  picks again. Play Bots still sits you with the top three.
+- **The leaderboard shows bots too**, tagged Bot, so the ladder reads full.
+  They never move: a bot is a measuring stick.
+- **Run `supabase/home.sql` again** (it is safe to re-run): it creates the
+  thirty ladder accounts and sets every Settlers bot's rating. Until then a
+  quick match still plays, but a game against an unseeded bot moves your
+  rating only against the bots that are seeded.
+
+How the ratings were found (`tools/botladder.js`): the weaker bots are the
+same three brains turned down by one knob (Settlers v0.5.0's skill), and
+each rung was graded by 7,000 four-seat bot-vs-bot games played in real
+time, fitted to Elo with the full Builder anchored at 2000. Two seeds agree
+to within about 50 points at every rung. These are bot-vs-bot numbers: a
+person will read them differently, which is what playing them will tell us.
+
+Verification:
+- `passsim`: the ladder is 33 bots from under 300 to ~2000 with no gap over
+  360, every one a real personality and skill; a quick match seats three
+  different bots near any rating from 100 to 2400; SQL seeds each at the
+  rating the lobby shows.
+- `homesim`: Quick Match names the bots it matched and launches exactly
+  them; Settlers seats them by name, personality and skill and reports the
+  result against their accounts; a bad seat list falls back to the three;
+  the leaderboard labels bots.
+- `settlerssim`: weakened bots never send an illegal move (12 mixed
+  tables, 2,338 moves, audit after each), mixed tables play to a winner,
+  and skill 1 is the full brain untouched.
+- `tools/sql-check.sh` on Postgres 16: the ladder seeds once across three
+  runs, and the Elo assertions use the new ratings.
+
 ## v0.2.0 — 2026-12-12
 The lobby Josh designed, on the plumbing v0.1.0 built. Still a preview at
 `/home/`; the old lobby stays at `/` until Josh swaps it in.

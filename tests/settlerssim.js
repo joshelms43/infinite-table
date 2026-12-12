@@ -833,6 +833,41 @@ T('the rulebook is stamped', S.RULEBOOK === '2026-11-20-settlers-realtime');
   T('expected frequencies are the 2d6 shape', S.expected(7, 36) === 6 && S.expected(2, 36) === 1 && S.expected(12, 36) === 1);
 }
 
+/* ================= the ladder's weaker bots stay legal ================= */
+{
+  const P = require('../shared/pass.js');
+  const lad = Object.keys(P.BOTS).filter(k => P.BOTS[k].rating.settlers);
+  let rejected = 0, audits = 0, finished = 0, moves = 0;
+  for (let i = 0; i < 12; i++) {
+    const keys = [lad[(i * 7) % lad.length], lad[(i * 11 + 3) % lad.length], lad[(i * 5 + 9) % lad.length], lad[(i * 3 + 1) % lad.length]];
+    let a = 77 + i;
+    const rnd = () => { a = (a * 1103515245 + 12345) & 0x7fffffff; return a / 0x7fffffff; };
+    const g = S.newGame(keys.map(k => P.BOTS[k].name), 500 + i, { interval: 20000, now: 0 });
+    const next = keys.map((_, s) => 900 + s * 300);
+    let t = 0;
+    while (!g.over && t < 6 * 3600e3) {
+      t += 250;
+      S.act(g, -1, { t: 'clock', now: t }, t);
+      for (let s = 0; s < 4 && !g.over; s++) {
+        if (t < next[s]) continue;
+        const b = P.BOTS[keys[s]];
+        next[s] = t + 2500 * S.botDelayScale(b.skill);
+        const mv = S.botMoveAt(g, s, b.kind, b.skill, rnd);
+        if (!mv) continue;
+        moves++;
+        if (!S.act(g, s, mv, t).ok) rejected++;
+        if (S.audit(g).length) audits++;
+      }
+    }
+    if (g.over) finished++;
+  }
+  T('ladder: weakened bots never send an illegal action (' + moves + ' moves, 12 mixed tables)', rejected === 0, rejected + ' rejected');
+  T('ladder: the audit holds after every weakened move', audits === 0);
+  T('ladder: mixed tables still play to a winner (' + finished + '/12)', finished === 12);
+  T('ladder: skill 1 is the full brain, untouched', (() => { const g = S.newGame(['A', 'B'], 3); return JSON.stringify(S.botMoveAt(g, S.setupSeat(g), 'builder', 1, () => 0)) === JSON.stringify(S.botMove(g, S.setupSeat(g), 'builder')); })());
+  T('ladder: a weaker bot reacts slower, never faster', S.botDelayScale(1) === 1 && S.botDelayScale(0) > 1 && S.botDelayScale(-2) > S.botDelayScale(0));
+}
+
 /* ================= soak: bots against bots, to the end ================= */
 const KINDS = ['builder', 'trader', 'expander'];
 function soakGame(seed, n, interval, log) {

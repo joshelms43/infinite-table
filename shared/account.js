@@ -103,20 +103,21 @@ var Account = {
     } catch (e) { return { ok: false, err: 'offline' }; }
   },
 
-  /* the leaderboard for one game: [{id, name, elo, games, wins}], best first.
-     Bots are fixed-rated and are not people, so they never appear here. */
+  /* the leaderboard for one game: [{id, name, elo, games, wins, bot}], best
+     first. Bots (fixed ratings) are on it so the ladder reads full; the page
+     labels them. */
   async top(game, limit) {
     try {
       var sb = await this.ensure();
       if (!sb) return [];
-      var r = await sb.from('ratings').select('user_id,elo,games,wins,fixed').eq('game', game).eq('fixed', false).order('elo', { ascending: false }).limit(limit || 50);
+      var r = await sb.from('ratings').select('user_id,elo,games,wins,fixed').eq('game', game).order('elo', { ascending: false }).limit(limit || 50);
       if (r.error) { this._gone(r.error); return []; }
       var rows = r.data || [], ids = rows.map(function (x) { return x.user_id; });
       if (!ids.length) return [];
       var p = await sb.from('profiles').select('id,name').in('id', ids);
       var names = {};
       ((p && p.data) || []).forEach(function (x) { names[x.id] = x.name; });
-      return rows.map(function (x) { return { id: x.user_id, name: names[x.user_id] || 'Player', elo: x.elo, games: x.games, wins: x.wins }; });
+      return rows.map(function (x) { return { id: x.user_id, name: names[x.user_id] || 'Player', elo: x.elo, games: x.games, wins: x.wins, bot: !!x.fixed }; });
     } catch (e) { return []; }
   },
   /* one player's last games of one game: [{at, won, names}] newest first */

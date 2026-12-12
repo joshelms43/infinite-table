@@ -84,6 +84,7 @@ function freshDb(over) {
       { id: ME, name: 'Josh', elo: 1240, games: 31, wins: 17, loadout: {} },
       { id: F1, name: 'Sam', elo: 1180, games: 9, wins: 4, loadout: { avatar: SEASON + ':10' } },
       { id: F2, name: 'Kat', elo: 1090, games: 3, wins: 1, loadout: {} },
+      { id: Pass.BOTS.bazza.id, name: 'Bazza', elo: 1100, games: 0, wins: 0, loadout: {} },
     ],
     friends: [{ a: ME, b: F1 }, { a: ME, b: F2 }],
     ratings: [
@@ -91,6 +92,7 @@ function freshDb(over) {
       { user_id: ME, game: 'settlers', elo: 1105, games: 14, wins: 6, fixed: false },
       { user_id: F1, game: 'settlers', elo: 1166, games: 5, wins: 2, fixed: false },
       { user_id: F1, game: 'deal', elo: 1180, games: 9, wins: 4, fixed: false },
+      { user_id: Pass.BOTS.bazza.id, game: 'deal', elo: 1100, games: 0, wins: 0, fixed: true },
     ],
     pass_progress: [{ user_id: ME, season: SEASON, xp: 1260 }],
     matches: [{ played_at: '2026-12-09T08:00:00Z', player_ids: [ME, F1], player_names: ['Josh', 'Sam'], winner: ME, game: 'deal', rounds: 40 }],
@@ -157,9 +159,9 @@ const text = el => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
       text($('.whero h1')) === 'Settlers' && !!$('.whero [data-act="hub"]') && w.document.body.classList.contains('w-settlers'));
     T('a guest’s rating card says unrated and offers sign-in', /Unrated/.test(text($('.rcard'))) && !!$('.rcard [data-act="signin"]'));
     click(w, $('[data-sheet="bots"]'));
-    T('Play Bots shows the table with each bot’s rating beside its name', $$('#sheet .row .n1').slice(1).map(text).join('|') === 'Bazza1200|Shazza1100' && text($('#sheet .lbl .pill')) === 'Unrated');
+    T('Play Bots shows the table with each bot’s rating beside its name', $$('#sheet .row .n1').slice(1).map(text).join('|') === 'Bazza2000|Shazza1990' && text($('#sheet .lbl .pill')) === 'Unrated');
     click(w, $('.pickbots[data-v="3"]'));
-    T('three bots seats Davo too', $$('#sheet .row .n1').map(text).join('|').endsWith('Davo1050'));
+    T('three bots seats Davo too', $$('#sheet .row .n1').map(text).join('|').endsWith('Davo1980'));
     click(w, $('#sheetstart'));
     T('Start launches Settlers with the choices made here', went[0] === '../settlers/?bots=3&interval=60000&from=home' && !$('#sheetwrap').classList.contains('show'), went[0]);
     click(w, $('[data-sheet="bots"]'));
@@ -170,9 +172,11 @@ const text = el => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
     click(w, $('#sheetstart'));
     T('a custom roll clock is carried through, and a bad one can’t start', tooFast && went[1] === '../settlers/?bots=3&interval=45000&from=home', went[1]);
     T('the lobby remembers your choices', JSON.parse(w.localStorage.getItem('it_home')).bots === 3 && JSON.parse(w.localStorage.getItem('it_home')).custom === 45);
-    T('Quick Match says what it will start', /Unrated · 3 bots · roll every 45s/.test(text($('#startbtn'))), text($('#startbtn')));
+    const qm = w.eval('H.match.slice()'), qmr = qm.map(k => Pass.BOTS[k].rating.settlers);
+    T('Quick Match names the three bots it matched, near your rating (a guest counts as 1000)', qm.length === 3 && new Set(qm).size === 3 &&
+      qmr.every(r => Math.abs(r - 1000) <= 250) && text($('#startbtn')).indexOf('Unrated · vs ' + qm.map(k => Pass.BOTS[k].name + ' ' + Pass.BOTS[k].rating.settlers).join(', ')) >= 0, text($('#startbtn')));
     click(w, $('#startbtn'));
-    T('Quick Match starts it straight away', went[2] === '../settlers/?bots=3&interval=45000&from=home', went[2]);
+    T('Quick Match seats exactly those bots, at your roll clock', went[2] === '../settlers/?bots=3&interval=45000&seat=' + qm.join(',') + '&from=home', went[2]);
     click(w, $('[data-sheet="friend"]'));
     T('Settlers with friends says Coming Soon rather than pretending', /Coming Soon/.test(text($('#sheet .soon'))) && !$('#sheetstart'));
     click(w, $('#sheetwrap'));
@@ -228,8 +232,8 @@ const text = el => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
     T('challenging to Deal hosts a room and invites them', went[2] === '../coastline/?invite=' + F1 + '&from=home', went[2]);
 
     w.tab('board'); await tick(40);
-    T('the leaderboard ranks real players best first, you highlighted, no bots', $$('.row.lb').map(r => text(r.querySelector('.n1'))).join('|') === 'Josh (you)|Sam' &&
-      !!$('.row.lb.you') && $$('.row.lb .elo').map(text).join() === '1240,1180');
+    T('the leaderboard ranks everyone best first, you highlighted, bots labelled as bots', $$('.row.lb').map(r => text(r.querySelector('.n1'))).join('|') === 'Josh (you)|Sam|BazzaBot' &&
+      !!$('.row.lb.you') && $$('.row.lb .elo').map(text).join() === '1240,1180,1100' && $$('.row.lb.bot').length === 1 && !!$('.row.lb.bot .bottag'));
     click(w, $('.boardtab[data-v="friends"]'));
     T('Friends shows you and your friends by rating', $$('.row.lb').map(r => text(r.querySelector('.n1'))).join('|') === 'Josh (you)|Sam|Kat');
     w.tab('me'); await tick(40);
@@ -319,6 +323,21 @@ const text = el => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
     ev('RESULT = { ok: true, before: 1105, after: 1095, delta: -10, xp: 15, bonus: 0 }; drawRated();');
     T('a loss reads as a loss', /1095\s*−10\s*\+15 XP/.test($('vrated').textContent) && !!w.document.querySelector('#vrated i.down'));
     T('no page errors in Settlers from home', errors.length === 0, errors.join(' | '));
+  }
+  {
+    const db = freshDb({ session: true });
+    const { w, errors } = await settlers(db, { it_name: 'Josh' }, 'https://infinite-table.test/settlers/?bots=3&interval=30000&seat=kez,nat_j,brett_w&from=home');
+    const ev = c => w.eval(c);
+    T('a quick match seats the matched bots by name, personality and skill', ev('NAMES.join()') === 'Josh,kez,nat.j,brett_w' &&
+      ev('KINDS.slice(1).join()') === [Pass.BOTS.kez.kind, Pass.BOTS.nat_j.kind, Pass.BOTS.brett_w.kind].join() &&
+      ev('SKILLS.slice(1).join()') === [Pass.BOTS.kez.skill, Pass.BOTS.nat_j.skill, Pass.BOTS.brett_w.skill].join());
+    playOut(w);
+    await tick(30);
+    const rec = db.rpcs.filter(r => r[0] === 'record_result');
+    const ids = [ME, Pass.BOTS.kez.id, Pass.BOTS.nat_j.id, Pass.BOTS.brett_w.id];
+    T('and reports the game against their own accounts, so the rating moves against their ratings', rec.length === 1 && rec[0][1].p_players.join() === ids.join() && errors.length === 0, JSON.stringify(rec) + errors.join(' | '));
+    const bad = await settlers(freshDb(), {}, 'https://infinite-table.test/settlers/?bots=3&interval=30000&seat=kez,nobody,kez&from=home');
+    T('a seat list that names no real bot, or one twice, falls back to the graded three', bad.w.eval('NAMES.slice(1).join()') === 'Bazza,Shazza,Davo');
   }
   {
     const db = freshDb({ session: false });

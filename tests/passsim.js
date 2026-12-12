@@ -95,6 +95,22 @@ pin('equipping: owned tiers in known slots only — the answers the database giv
 pin('an item only shows in the slot it belongs to', M =>
   M.wearing({ avatar: '2026-12:1' }, 'avatar').name === 'Pelican' && M.wearing({ avatar: '2026-12:2' }, 'avatar') === null &&
   M.wearing({ s_dice: '2026-12:2' }, 's_dice').name === 'Driftwood' && M.wearing({}, 'avatar') === null && M.wearing(null, 'title') === null);
+pin('the Settlers ladder: thirty-three bots from under 300 to the full brains at ~2000, every one a real personality and skill', M => {
+  const lad = Object.keys(M.BOTS).filter(k => M.BOTS[k].rating.settlers);
+  const r = lad.map(k => M.BOTS[k].rating.settlers).sort((a, b) => a - b);
+  const ids = new Set(lad.map(k => M.BOTS[k].id)), names = new Set(lad.map(k => M.BOTS[k].name));
+  return lad.length === 33 && r[0] < 300 && r[r.length - 1] >= 1980 && ids.size === 33 && names.size === 33 &&
+    lad.every(k => S.PERSONAS[M.BOTS[k].kind] && typeof M.BOTS[k].skill === 'number' && M.BOTS[k].skill <= 1 && M.BOTS[k].skill >= -2) &&
+    r.every((x, i) => i === 0 || x - r[i - 1] <= 360);
+});
+pin('a quick match seats three different bots near your rating, strongest first', M => {
+  let ok = true;
+  for (let e = 100; e <= 2400; e += 100) {
+    const m = M.matchBots(e, 3, () => 0.5), rs = m.map(k => M.BOTS[k].rating.settlers);
+    ok = ok && m.length === 3 && new Set(m).size === 3 && rs[0] >= rs[1] && rs[1] >= rs[2] && rs.every(x => Math.abs(x - Math.min(2000, Math.max(170, e))) <= 450);
+  }
+  return ok && M.botKey(M.BOTS.kez.id) === 'kez';
+});
 pin('the bots: three graded for Settlers, strongest first, one per personality', M =>
   M.SETTLERS_BOTS.join() === 'bazza,shazza,davo' &&
   M.SETTLERS_BOTS.map(k => M.BOTS[k].kind).join() === 'builder,trader,expander' &&

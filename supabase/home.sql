@@ -89,6 +89,68 @@ begin
   on conflict (id) do nothing;
 end $$;
 
+-- ---------- Settlers' bot ladder ----------
+-- Thirty more bot accounts, nobody can sign into them, rated from about 170
+-- to 1900 by tools/botladder.js (the same brains made worse; see
+-- settlers-rules.js botMoveAt). A quick match seats three near your rating.
+-- They are labelled as bots wherever they appear.
+do $$
+declare b record;
+begin
+  for b in select * from (values
+    ('b0700000-0000-4000-8000-000000000001', 'kirra_w', 'BOT001'),
+    ('b0700000-0000-4000-8000-000000000002', 'jono_b', 'BOT002'),
+    ('b0700000-0000-4000-8000-000000000003', 'tash22', 'BOT003'),
+    ('b0700000-0000-4000-8000-000000000004', 'lozza', 'BOT004'),
+    ('b0700000-0000-4000-8000-000000000005', 'bec.r', 'BOT005'),
+    ('b0700000-0000-4000-8000-000000000006', 'dazza88', 'BOT006'),
+    ('b0700000-0000-4000-8000-000000000007', 'shell_c', 'BOT007'),
+    ('b0700000-0000-4000-8000-000000000008', 'jacko', 'BOT008'),
+    ('b0700000-0000-4000-8000-000000000009', 'tilly.p', 'BOT009'),
+    ('b0700000-0000-4000-8000-000000000010', 'macca', 'BOT010'),
+    ('b0700000-0000-4000-8000-000000000011', 'robbo', 'BOT011'),
+    ('b0700000-0000-4000-8000-000000000012', 'steph_k', 'BOT012'),
+    ('b0700000-0000-4000-8000-000000000013', 'hamo', 'BOT013'),
+    ('b0700000-0000-4000-8000-000000000014', 'deano', 'BOT014'),
+    ('b0700000-0000-4000-8000-000000000015', 'pip', 'BOT015'),
+    ('b0700000-0000-4000-8000-000000000016', 'kez', 'BOT016'),
+    ('b0700000-0000-4000-8000-000000000017', 'fitzy', 'BOT017'),
+    ('b0700000-0000-4000-8000-000000000018', 'nat.j', 'BOT018'),
+    ('b0700000-0000-4000-8000-000000000019', 'brett_w', 'BOT019'),
+    ('b0700000-0000-4000-8000-000000000020', 'mel.o', 'BOT020'),
+    ('b0700000-0000-4000-8000-000000000021', 'sully', 'BOT021'),
+    ('b0700000-0000-4000-8000-000000000022', 'kylie_t', 'BOT022'),
+    ('b0700000-0000-4000-8000-000000000023', 'benno', 'BOT023'),
+    ('b0700000-0000-4000-8000-000000000024', 'gemma.s', 'BOT024'),
+    ('b0700000-0000-4000-8000-000000000025', 'woody', 'BOT025'),
+    ('b0700000-0000-4000-8000-000000000026', 'tazz', 'BOT026'),
+    ('b0700000-0000-4000-8000-000000000027', 'clancy', 'BOT027'),
+    ('b0700000-0000-4000-8000-000000000028', 'ruby_d', 'BOT028'),
+    ('b0700000-0000-4000-8000-000000000029', 'gaz', 'BOT029'),
+    ('b0700000-0000-4000-8000-000000000030', 'noosa_nic', 'BOT030')
+  ) as v(id, name, code) loop
+    insert into auth.users (
+      instance_id, id, aud, role, email, encrypted_password,
+      email_confirmed_at, created_at, updated_at,
+      raw_app_meta_data, raw_user_meta_data,
+      confirmation_token, recovery_token, email_change_token_new, email_change
+    ) values (
+      '00000000-0000-0000-0000-000000000000',
+      b.id::uuid, 'authenticated', 'authenticated',
+      lower(b.code) || '@bot.coastline.game',
+      extensions.crypt(encode(extensions.gen_random_bytes(32), 'hex'), extensions.gen_salt('bf')),
+      now(), now(), now(),
+      '{"provider":"email","providers":["email"],"bot":true}'::jsonb,
+      jsonb_build_object('username', b.name, 'bot', true),
+      '', '', '', ''
+    )
+    on conflict (id) do nothing;
+    insert into profiles (id, name, friend_code)
+    values (b.id::uuid, b.name, b.code)
+    on conflict (id) do nothing;
+  end loop;
+end $$;
+
 -- ---------- the bots' fixed ratings ----------
 -- Settlers: the Builder wins about half of bot-only games, the Trader and the
 -- Expander about a quarter each, so they are graded in that order. Deal's
@@ -96,9 +158,39 @@ end $$;
 insert into ratings (user_id, game, elo, fixed)
 select v.id::uuid, v.game, v.elo, true
 from (values
-  ('ba22a000-0000-4000-8000-000000000001', 'settlers', 1200),
-  ('5a22a000-0000-4000-8000-000000000002', 'settlers', 1100),
-  ('da70a000-0000-4000-8000-000000000003', 'settlers', 1050),
+  ('ba22a000-0000-4000-8000-000000000001', 'settlers', 2000),
+  ('5a22a000-0000-4000-8000-000000000002', 'settlers', 1990),
+  ('da70a000-0000-4000-8000-000000000003', 'settlers', 1980),
+  ('b0700000-0000-4000-8000-000000000001', 'settlers', 1890),
+  ('b0700000-0000-4000-8000-000000000002', 'settlers', 1880),
+  ('b0700000-0000-4000-8000-000000000003', 'settlers', 1840),
+  ('b0700000-0000-4000-8000-000000000004', 'settlers', 1790),
+  ('b0700000-0000-4000-8000-000000000005', 'settlers', 1770),
+  ('b0700000-0000-4000-8000-000000000006', 'settlers', 1730),
+  ('b0700000-0000-4000-8000-000000000007', 'settlers', 1670),
+  ('b0700000-0000-4000-8000-000000000008', 'settlers', 1650),
+  ('b0700000-0000-4000-8000-000000000009', 'settlers', 1610),
+  ('b0700000-0000-4000-8000-000000000010', 'settlers', 1500),
+  ('b0700000-0000-4000-8000-000000000011', 'settlers', 1490),
+  ('b0700000-0000-4000-8000-000000000012', 'settlers', 1410),
+  ('b0700000-0000-4000-8000-000000000013', 'settlers', 1350),
+  ('b0700000-0000-4000-8000-000000000014', 'settlers', 1340),
+  ('b0700000-0000-4000-8000-000000000015', 'settlers', 1300),
+  ('b0700000-0000-4000-8000-000000000016', 'settlers', 1210),
+  ('b0700000-0000-4000-8000-000000000017', 'settlers', 1190),
+  ('b0700000-0000-4000-8000-000000000018', 'settlers', 1140),
+  ('b0700000-0000-4000-8000-000000000019', 'settlers', 990),
+  ('b0700000-0000-4000-8000-000000000020', 'settlers', 970),
+  ('b0700000-0000-4000-8000-000000000021', 'settlers', 950),
+  ('b0700000-0000-4000-8000-000000000022', 'settlers', 810),
+  ('b0700000-0000-4000-8000-000000000023', 'settlers', 800),
+  ('b0700000-0000-4000-8000-000000000024', 'settlers', 780),
+  ('b0700000-0000-4000-8000-000000000025', 'settlers', 600),
+  ('b0700000-0000-4000-8000-000000000026', 'settlers', 590),
+  ('b0700000-0000-4000-8000-000000000027', 'settlers', 580),
+  ('b0700000-0000-4000-8000-000000000028', 'settlers', 230),
+  ('b0700000-0000-4000-8000-000000000029', 'settlers', 190),
+  ('b0700000-0000-4000-8000-000000000030', 'settlers', 170),
   ('ba22a000-0000-4000-8000-000000000001', 'deal',     1100),
   ('5a22a000-0000-4000-8000-000000000002', 'deal',     1100),
   ('da70a000-0000-4000-8000-000000000003', 'deal',     1100)

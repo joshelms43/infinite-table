@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<!-- Settlers — Infinite Table. Version: 0.4.0
+<!-- Settlers — Infinite Table. Version: 0.5.0
      The island in real time. No turns: a shared roll lands on the clock and
      every matching hex pays everyone at once; between rolls the whole table
      builds and trades whenever it likes. First to 10.
@@ -286,11 +286,11 @@ table.coll td:first-child{text-align:left}
 <div id="sheetwrap"><div id="sheet"></div></div>
 <div id="victory" class="hidden"><div id="vcard"></div></div>
 
-<script src="../shared/config.js?v=0.4.0"></script>
-<script src="../shared/pass.js?v=0.4.0"></script>
-<script src="../shared/account.js?v=0.4.0"></script>
-<script src="../shared/tablekit.js?v=0.4.0"></script>
-<script src="../shared/settlers-rules.js?v=0.4.0"></script>
+<script src="../shared/config.js?v=0.5.0"></script>
+<script src="../shared/pass.js?v=0.5.0"></script>
+<script src="../shared/account.js?v=0.5.0"></script>
+<script src="../shared/tablekit.js?v=0.5.0"></script>
+<script src="../shared/settlers-rules.js?v=0.5.0"></script>
 <script>
 'use strict';
 var VERSION = '0.4.0';
@@ -381,8 +381,8 @@ function sfx(kind) {
 }
 
 /* ================= the game the page runs ================= */
-var G = null, MYSEAT = 0, NAMES = [], KINDS = [], MODE = 'off';
-var SETTINGS = { bots: 2, interval: 60000, custom: 45 };
+var G = null, MYSEAT = 0, NAMES = [], KINDS = [], SKILLS = [], SEATKEYS = [], MODE = 'off';
+var SETTINGS = { bots: 2, interval: 60000, custom: 45, keys: null };
 var GAMEMS = 0, LASTPERF = 0, RUNNING = false;
 var BOTNEXT = [];
 var OVERAT = 0, VICTORY_SHOWN = false;
@@ -414,19 +414,34 @@ function applyLoadout() {
   $('hand').innerHTML = '';      /* the hand cards are painted in the island's colours */
   LASTROLL_SIG = '';
 }
-function startBot(nBots, interval) {
-  SETTINGS.bots = nBots; SETTINGS.interval = interval;
+/* keys: the bots the lobby matched you with (Pass.BOTS keys, a quick match);
+   without them, the graded three, strongest first */
+function seatKeys(keys, n) {
+  if (!keys || keys.length !== n) return null;
+  var seen = {};
+  for (var i = 0; i < keys.length; i++) {
+    var b = Pass.BOTS[keys[i]];
+    if (!b || !b.rating.settlers || seen[keys[i]]) return null;
+    seen[keys[i]] = 1;
+  }
+  return keys.slice();
+}
+function startBot(nBots, interval, keys) {
+  SETTINGS.bots = nBots; SETTINGS.interval = interval; SETTINGS.keys = seatKeys(keys, nBots);
   MODE = 'bot';
   MYSEAT = 0;
   applyLoadout();
   var seed = (Math.random() * 1e9) | 0;
   /* strongest first — the seats the home screen's lobby shows, and the bots'
      ratings are per personality, so who you face must not be a lottery */
-  KINDS = [null];
+  KINDS = [null]; SKILLS = [null]; SEATKEYS = [null];
   NAMES = [myName()];
   for (var i = 0; i < nBots; i++) {
-    KINDS.push(BOTKINDS[i]);
-    NAMES.push(BOTNAMES[i]);
+    var key = SETTINGS.keys ? SETTINGS.keys[i] : Pass.SETTLERS_BOTS[i], b = Pass.BOTS[key];
+    KINDS.push(b ? b.kind : BOTKINDS[i]);
+    NAMES.push(b ? b.name : BOTNAMES[i]);
+    SKILLS.push(b && b.skill != null ? b.skill : 1);
+    SEATKEYS.push(key);
   }
   RESULT = null;
   GAMEMS = 0; LASTPERF = performance.now(); RUNNING = true;
@@ -475,13 +490,13 @@ function tickLogic() {
   if (G.over) return;
   for (var s = 0; s < NAMES.length; s++) {
     if (!KINDS[s] || now < BOTNEXT[s]) continue;
-    var mv = S.botMove(G, s, KINDS[s]);
+    var mv = S.botMoveAt(G, s, KINDS[s], SKILLS[s], Math.random);
     if (mv) {
       var rr = S.act(G, s, mv, now);
       afterState(rr.evts);
       if (G.over) return;
     }
-    BOTNEXT[s] = now + botDelay();
+    BOTNEXT[s] = now + botDelay() * S.botDelayScale(SKILLS[s]);
   }
 }
 function botDelay() {
@@ -1193,7 +1208,7 @@ function myName() {
 var FROMHOME = false, RESULT = null;
 function seatIds() {
   var ids = [Account.user.id];
-  for (var s = 1; s < KINDS.length; s++) ids.push(Pass.botByKind(KINDS[s]).id);
+  for (var s = 1; s < KINDS.length; s++) ids.push((Pass.BOTS[SEATKEYS[s]] || Pass.botByKind(KINDS[s])).id);
   return ids;
 }
 function reportResult() {
@@ -1253,7 +1268,7 @@ function showVictory() {
   $('vcard').innerHTML = html;
   show('victory');
   requestAnimationFrame(function () { $('victory').classList.add('show'); });
-  $('vagain').onclick = function () { sfx('tap'); startBot(SETTINGS.bots, SETTINGS.interval); };
+  $('vagain').onclick = function () { sfx('tap'); startBot(SETTINGS.bots, SETTINGS.interval, SETTINGS.keys); };
   $('vmenu').onclick = function () { if (FROMHOME) location.href = '../home/?game=settlers'; else location.reload(); };
   drawRated();
   sfx('win');
@@ -1955,7 +1970,8 @@ function renderLastRoll() {
     var q = new URLSearchParams(location.search || '');
     FROMHOME = q.get('from') === 'home';
     var nb = +q.get('bots'), iv = +q.get('interval');
-    if (FROMHOME && [1, 2, 3].indexOf(nb) >= 0) startBot(nb, S.validInterval(iv) ? iv : S.DEFAULT_INTERVAL);
+    var seats = q.get('seat') ? q.get('seat').split(',') : null;
+    if (FROMHOME && [1, 2, 3].indexOf(nb) >= 0) startBot(nb, S.validInterval(iv) ? iv : S.DEFAULT_INTERVAL, seats);
   } catch (e) {}
 })();
 </script>

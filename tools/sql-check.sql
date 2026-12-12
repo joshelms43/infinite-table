@@ -7,36 +7,39 @@ declare
   davo   constant uuid := 'da70a000-0000-4000-8000-000000000003';
 begin
   -- the bots are graded and fixed
-  assert (select elo from ratings where user_id = bazza and game = 'settlers' and fixed) = 1200, 'bazza settlers 1200';
-  assert (select elo from ratings where user_id = shazza and game = 'settlers' and fixed) = 1100, 'shazza settlers 1100';
-  assert (select elo from ratings where user_id = davo and game = 'settlers' and fixed) = 1050, 'davo settlers 1050';
+  assert (select elo from ratings where user_id = bazza and game = 'settlers' and fixed) = 2000, 'bazza settlers 2000';
+  assert (select elo from ratings where user_id = shazza and game = 'settlers' and fixed) = 1990, 'shazza settlers 1990';
+  assert (select elo from ratings where user_id = davo and game = 'settlers' and fixed) = 1980, 'davo settlers 1980';
   assert (select count(*) from ratings where game = 'deal' and fixed and elo = 1100) = 3, 'deal bots 1100';
   assert (select count(*) from profiles where name = 'Davo') = 1, 'davo seeded once';
+  assert (select count(*) from ratings where game = 'settlers' and fixed) = 33, 'the settlers ladder: 33 fixed bots';
+  assert (select count(*) from profiles where friend_code like 'BOT%') = 30, 'thirty ladder accounts, seeded once';
+  assert (select min(elo) from ratings where game = 'settlers' and fixed) < 300, 'the ladder reaches the bottom';
 
   perform create_account('alice', 'secret1'); perform create_account('bobby', 'secret2');
   select id into alice from profiles where name = 'alice'; select id into bob from profiles where name = 'bobby';
 
-  -- a win against three bots: +24 +20 +18, bots unmoved, half XP plus the daily bonus
+  -- a win against the three full-strength bots (~2000): +32 each, bots unmoved, half XP plus the daily bonus
   perform set_config('test.uid', alice::text, false);
   r := record_result('settlers', array[alice, bazza, shazza, davo], alice, 60);
-  assert (r->>'ok')::boolean and (r->>'before')::int = 1000 and (r->>'after')::int = 1062 and (r->>'delta')::int = 62, 'win vs 3 bots: ' || r::text;
+  assert (r->>'ok')::boolean and (r->>'before')::int = 1000 and (r->>'after')::int = 1096 and (r->>'delta')::int = 96, 'win vs 3 bots: ' || r::text;
   assert (r->>'xp')::int = 30 and (r->>'bonus')::int = 60 and (r->>'xp_total')::int = 90 and r->>'season' >= '2026-12', 'xp: ' || r::text;
-  assert (select elo from ratings where user_id = bazza and game = 'settlers') = 1200, 'bot rating is fixed';
+  assert (select elo from ratings where user_id = bazza and game = 'settlers') = 2000, 'bot rating is fixed';
   assert (select elo from profiles where id = alice) = 1000, 'settlers does not touch the Deal rating';
 
   -- the brake
   r := record_result('settlers', array[alice, bazza], alice, 5);
-  assert r->>'err' = 'throttled' and (select elo from ratings where user_id = alice and game = 'settlers') = 1062, 'throttled';
+  assert r->>'err' = 'throttled' and (select elo from ratings where user_id = alice and game = 'settlers') = 1096, 'throttled';
 
-  -- a loss: -10, quarter... half of 30 XP, no bonus
+  -- a loss to a bot 900 points up costs nothing (it was expected); half of 30 XP, no bonus
   update matches set played_at = played_at - interval '2 minutes';
   r := record_result('settlers', array[alice, bazza, shazza], bazza, 70);
-  assert (r->>'after')::int = 1052 and (r->>'xp')::int = 15 and (r->>'bonus')::int = 0 and (r->>'xp_total')::int = 105, 'loss: ' || r::text;
+  assert (r->>'after')::int = 1096 and (r->>'xp')::int = 15 and (r->>'bonus')::int = 0 and (r->>'xp_total')::int = 105, 'loss: ' || r::text;
 
   -- a second win the same day: no second bonus
   update matches set played_at = played_at - interval '2 minutes';
   r := record_result('settlers', array[alice, bazza], alice, 40);
-  assert (r->>'after')::int = 1074 and (r->>'bonus')::int = 0 and (r->>'xp_total')::int = 135, 'second win: ' || r::text;
+  assert (r->>'after')::int = 1128 and (r->>'bonus')::int = 0 and (r->>'xp_total')::int = 135, 'second win: ' || r::text;
 
   -- Deal, through the call Deal already makes, against a person: full XP, mirrored to profiles.elo
   update matches set played_at = played_at - interval '2 minutes';

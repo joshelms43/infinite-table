@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<!-- Home — Infinite Table. Version: 0.2.0
+<!-- Home — Infinite Table. Version: 0.3.0
      One front door, two levels. The Hub (Play · Review · Profile) lists the
      games; tapping one opens that game's own world (Play · Leaderboard ·
      Wardrobe · Profile) with its own look, a rating card with its league
@@ -129,6 +129,8 @@ h1{margin:0;font-family:'Fraunces',Georgia,serif;font-size:28px;font-weight:700}
 .res.w{background:rgba(92,196,138,.18);color:var(--ok)}
 .res.l{background:rgba(226,106,75,.16);color:var(--coral)}
 .botav{width:36px;height:36px;border-radius:50%;background:#4a3d5c;color:#d9c9f2;display:inline-flex;align-items:center;justify-content:center;font-weight:800;flex:0 0 36px}
+.botav.sm{width:34px;height:34px;flex-basis:34px}
+.bottag{font-size:10px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:#d9c9f2;background:#4a3d5c;border-radius:6px;padding:1px 6px;margin-left:7px;vertical-align:2px}
 
 .seg{display:flex;gap:6px}
 .seg button{flex:1;min-height:44px;border-radius:12px;font-size:14px;font-weight:800;background:rgba(255,255,255,.06);border:1px solid var(--line);transition:transform .1s;text-align:center}
@@ -259,11 +261,11 @@ body.w-deal .wbar h1{font-family:'Lilita One',cursive;font-weight:400}
 <div id="sheetwrap"><div id="sheet"></div></div>
 <div id="toasts"></div>
 
-<script src="../shared/config.js?v=0.2.0"></script>
-<script src="../shared/tablekit.js?v=0.2.0"></script>
-<script src="../shared/pass.js?v=0.2.0"></script>
-<script src="../shared/identity.js?v=0.2.0"></script>
-<script src="../shared/account.js?v=0.2.0"></script>
+<script src="../shared/config.js?v=0.3.0"></script>
+<script src="../shared/tablekit.js?v=0.3.0"></script>
+<script src="../shared/pass.js?v=0.3.0"></script>
+<script src="../shared/identity.js?v=0.3.0"></script>
+<script src="../shared/account.js?v=0.3.0"></script>
 <script>
 'use strict';
 var VERSION = '0.2.0';
@@ -470,8 +472,15 @@ function gem(elo, cls) {
 /* ================= the two worlds ================= */
 var WORLD = {
   deal: { meta: '2–5 players · about 6 min', quick: 'Rated · you vs Bazza and Shazza', friendOk: true },
-  settlers: { meta: 'Real-time · roll every few seconds', quick: function () { return (signedIn() ? 'Rated' : 'Unrated') + ' · ' + H.bots + (H.bots === 1 ? ' bot' : ' bots') + ' · roll every ' + (H.customOn ? H.custom : H.interval / 1000) + 's'; }, friendOk: false }
+  settlers: { meta: 'Real-time · roll every few seconds', quick: function () { return (signedIn() ? 'Rated' : 'Unrated') + ' · vs ' + match().map(function (k) { return Pass.BOTS[k].name + ' ' + Pass.BOTS[k].rating.settlers; }).join(', '); }, friendOk: false }
 };
+/* who a Settlers quick match seats: three bots off the ladder near your
+   rating, picked once and kept until you play, so the button tells the truth */
+function match() {
+  var e = signedIn() ? rating(myId(), 'settlers') : Pass.ELO.start;
+  if (!H.match || H.matchFor !== e) { H.match = Pass.matchBots(e, 3); H.matchFor = e; }
+  return H.match;
+}
 function quickText(g) { var q = WORLD[g].quick; return typeof q === 'function' ? q() : q; }
 
 /* Deal's hero: a fan of its own card faces (coastline faceHTML, small) */
@@ -621,8 +630,9 @@ function vBoard() {
   var mine = -1;
   rows.forEach(function (r, i) { if (r.id === myId()) mine = i; });
   var row = function (r, i) {
-    return '<div class="row lb' + (r.id === myId() ? ' you' : '') + '"><span class="rank">' + (i + 1) + '</span>' + av(r.id, r.name, 34) +
-      '<span class="mid"><span class="n1">' + esc(r.name) + (r.id === myId() ? ' (you)' : '') + '</span>' + gem(r.elo, 'sm') + '</span><span class="elo">' + r.elo + '</span></div>';
+    var bot = r.bot || !!Pass.botById(r.id);
+    return '<div class="row lb' + (r.id === myId() ? ' you' : '') + (bot ? ' bot' : '') + '"><span class="rank">' + (i + 1) + '</span>' + (bot ? '<span class="botav sm">' + esc(r.name.charAt(0).toUpperCase()) + '</span>' : av(r.id, r.name, 34)) +
+      '<span class="mid"><span class="n1">' + esc(r.name) + (r.id === myId() ? ' (you)' : '') + (bot ? '<span class="bottag">Bot</span>' : '') + '</span>' + gem(r.elo, 'sm') + '</span><span class="elo">' + r.elo + '</span></div>';
   };
   var out = '<div class="wbar"><button class="hubpill dark" data-act="hub"><span></span>Hub</button><h1>' + Pass.GAMES[g].name + ' Leaderboard</h1></div>' +
     seg('boardtab', [['global', 'Global'], ['friends', 'Friends']], H.boardTab);
@@ -762,8 +772,14 @@ function needAccount(go) {
 }
 
 /* ================= actions ================= */
-function launch() {
-  if (H.game === 'settlers') { if (H.customOn && !customOk()) return; remember(); closeSheet(); NAV(launchUrl()); return; }
+function launch(quick) {
+  if (H.game === 'settlers') {
+    if (H.customOn && !customOk()) return;
+    remember(); closeSheet();
+    var iv = H.customOn ? H.custom * 1000 : H.interval;
+    if (quick) { var m = match(); H.match = null; NAV('../settlers/?bots=3&interval=' + iv + '&seat=' + m.join(',') + '&from=home'); return; }
+    NAV(launchUrl()); return;
+  }
   needAccount(function () { closeSheet(); NAV(launchUrl()); });
 }
 var ACT = {
@@ -783,7 +799,7 @@ var ACT = {
     if (el.dataset.v === 'custom') { H.customOn = true; remember(); render(); var c = document.getElementById('customin'); if (c) { c.focus(); if (c.select) c.select(); } return; }
     H.customOn = false; H.interval = +el.dataset.v; remember(); render();
   },
-  start: function () { launch(); },
+  start: function (el) { launch(el.id === 'startbtn'); },
   host: function () { needAccount(function () { closeSheet(); NAV('../coastline/?host=1&from=home'); }); },
   join: function () {
     var code = (($('#joinin') || {}).value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
