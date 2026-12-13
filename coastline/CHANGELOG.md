@@ -1,5 +1,71 @@
 # Coastline — Changelog
 
+## v0.16.1 — 2026-12-13
+- ?table=2: every home's colour name now fits (Orange, Brown and Yellow were
+  clipped). The set count moved to the home's bottom corner.
+- Shipped from the night/app branch with only the game, its tests and the
+  ladder tool. The night worker's own permissions file and working notes
+  (.claude/settings.json, .progress/, NIGHT_LOG.md) stay off main.
+
+## v0.16.0 — 2026-12-13
+Deal's new table, behind a flag: `?table=2` (NIGHT-PLAN item 2, NIGHT-SPEC
+"Deal is tap-to-play, not drag").
+Why: the spec asks for a tap-first table, but the current one must not change
+for anyone who hasn't opted in. So the new table is one file
+(coastline/table2.js) that returns on its first line unless the URL says
+`?table=2`. With the flag off nothing is wrapped, styled or added; the gate
+checks that every function it would wrap is still the page's own.
+- Your board: a fixed home for all 10 colours in a 5×2 grid, always shown
+  (empty ones too), each a cascade with every card's band showing, so a wild
+  is never buried. Faces are the page's own staticCardHTML/faceHTML, scaled.
+- Tap a card (hand or a home): it zooms up big on a near-solid dark backdrop
+  with a soft spotlight. Swipe (or the ‹ › arrows) through the hand or set.
+  Big buttons: gold for the main move, coral for attacks; illegal ones greyed
+  with the reason ("No plays left this turn", "A rainbow needs a set already
+  started", "Wait for your turn"…). Tap outside the card to close.
+- Place / Move / an attack closes the inspect and puts you on the table where
+  ONLY the legal homes or seats glow (gold to place, red to take), everything
+  else dims, and a banner at the top shows the held card with Cancel. Bank,
+  Payday and Shout happen at once (there is nowhere to choose).
+- Shortcuts: swipe a card up out of the hand (the page's own drag engine,
+  now aimed at the same glowing targets; if there is one legal play, an
+  upward swipe just plays it), and hold a placed wild ~0.3s anywhere on it,
+  then drag it to a glowing home. No edge grab-tab — it stays gone (v0.14.0).
+  Holding a plain property says it stays put.
+- Legal moves are never re-implemented: targets come from the page's own
+  predicates (wildTargets, canMoveWildFrom, buildable, completeColors,
+  rentFor, stealTargetsOf, attacksAllowed, canBank) and every act is the
+  page's own play function, which still validates and goes over the wire.
+  Paying, discarding, No Deal windows and opponent boards are unchanged.
+- tests/dealtable2.js (in the gate): flag off is the old page; the pieces
+  one by one; and two full solo games against the bots played only through
+  the new table's DOM (tap card → move button → glowing target), each ending
+  with a winner and all 106 cards accounted for.
+
+## v0.15.1 — 2026-12-13
+Deal's bots get a ladder: one brain, one skill number (NIGHT-PLAN item 1).
+Why: every Deal bot was the same brain at a fixed 1100, so there was nothing
+to climb. Settlers solved this with `botMoveAt(…, skill, …)`; Deal now does
+the same, so the lobby can seat bots near your rating (item 3).
+- `p.skill` on a seat (absent = 1) weakens the SAME brain. Skill 1 is the
+  certified v10 brain exactly: `aiStep` takes the old path and draws no extra
+  random numbers. Proved two ways: the gate plays a full game with skill 1 and
+  with no skill and gets the same game and the same random-draw count; and a
+  one-off run against the page as it was at HEAD gave the same 12 games.
+- Below 1 (down to -2) a bot misses plays (ends its turn with plays left),
+  skips the search and the free wild shuffle, reads its options through
+  noise, sometimes plays any option at all (banking what it should have
+  played, wasting an action), and sometimes discards the wrong card. It never
+  misses a winning third set. Every choice is still one of `brainCandidates`'
+  own closures, so a weak bot can only make moves the full brain could.
+- Nothing seats a skilled bot yet: Bazza and Shazza have no skill and play
+  exactly as before. Behaviour at every table today is unchanged.
+- tools/dealladder.js grades 30 rungs by seeded bot-vs-bot games on the real
+  page code (headless, virtual clock, value net loaded, search on) and fits
+  Elo with the full brain at 2000. tests/dealbotsim.js (in the gate) pins skill 1
+  unchanged, no illegal move from weak bots, 106 cards conserved, ≤3 plays a
+  turn, ≤7 cards at turn end, and that the knob bites.
+
 ## v0.15.0 — 2026-11-21
 M Deal is now Deal, and it answers to the home screen.
 - Renamed: the title, the logo, the share sheet and the sign-in prompt all

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
   COASTLINE — the Sunshine Coast property card game
-  Version: 0.15.0
+  Version: 0.16.1
   Single-file vanilla HTML/JS. No build step.
   v0.1.0 scope: local play, 1 human vs 2 AI opponents, full ruleset.
   Multiplayer (Supabase Realtime) planned for v0.2.0.
@@ -823,7 +823,7 @@ header{display:flex;align-items:flex-end;justify-content:space-between;padding:1
 <body>
 <div id="myclock"></div>
 
-<script src="../shared/mdeal-rules.js?v=0.15.0"></script>
+<script src="../shared/mdeal-rules.js?v=0.16.1"></script>
 <script>
 /* ---- global error surface: masked "Script error" becomes a readable toast ---- */
 (function(){
@@ -856,7 +856,7 @@ header{display:flex;align-items:flex-end;justify-content:space-between;padding:1
     <div class="logo" onclick="openHome()" style="cursor:pointer"><span class="wave">DEAL</span></div>
   </div>
   <div class="hdr-right">
-    <span class="ver">v0.15.0</span>
+    <span class="ver">v0.16.1</span>
     <button class="icon-btn" id="rulesbtn" title="How to play">?</button>
     <button class="icon-btn" id="sndbtn" title="Sound">🔊</button>
     <button class="icon-btn" id="logbtn" title="Game log">≡</button>
@@ -2603,6 +2603,9 @@ function endTurn(){
     if(!p.isAI){ try{ if(typeof closePOVForce==='function' && POVIDX!=null) closePOVForce(); }catch(e){} }
     if(p.isAI){
       while(p.hand.length>7){
+        if(botSkill(p)<1 && Math.random() < (1-botSkill(p))*0.4){   // a weak bot throws away the wrong card
+          G.discard.push(p.hand.splice(Math.floor(Math.random()*p.hand.length),1)[0]); continue;
+        }
         p.hand.sort((a,b)=>keepScore(a,p)-keepScore(b,p));
         G.discard.push(p.hand.shift());
       }
@@ -3310,10 +3313,10 @@ function doTakeover(fromIdx,toIdx,color){
 }
 </script>
 
-<script src="../shared/config.js?v=0.15.0"></script>
-<script src="../shared/pass.js?v=0.15.0"></script>
-<script src="../shared/tablekit.js?v=0.15.0"></script>
-<script src="../shared/identity.js?v=0.15.0"></script>
+<script src="../shared/config.js?v=0.16.1"></script>
+<script src="../shared/pass.js?v=0.16.1"></script>
+<script src="../shared/tablekit.js?v=0.16.1"></script>
+<script src="../shared/identity.js?v=0.16.1"></script>
 <script>
 /* ================= ONLINE (v0.3.0): host-authoritative over Supabase Realtime ================= */
 const SUPABASE_URL = (typeof window!=='undefined' && window.SUPABASE_URL) || '';
@@ -5349,9 +5352,31 @@ function mctsChoose(idx, C){
   return best > 0 ? C[best] : null; // only override greedy when a rival action wins the vote
   } finally { UNSEEN_CACHE = _uc; }
 }
+/* ---------- the bot ladder: one brain, one skill number ----------
+   p.skill (absent = 1) weakens the SAME brain, the way Settlers' botMoveAt does.
+   1 is the certified brain exactly: aiStep takes the untouched path and draws no
+   extra randomness. Below 1 a bot misses plays (ends its turn with plays left),
+   skips the search and the free wild shuffle, reads its options through noise,
+   and sometimes just plays any option it has — banking a card it should have
+   played, or wasting an action. Every choice is still one of brainCandidates'
+   own closures, so a weak bot can only make moves the full brain could make.
+   Down to -2 (barely playing). */
+function botSkill(p){ const s = p && p.skill; return (typeof s==='number' && isFinite(s)) ? Math.max(-2, Math.min(1, s)) : 1; }
+function botWeakPick(p, idx, C, rnd){
+  const miss = 1 - botSkill(p);                                  // 0 .. 3
+  const dither = miss <= 1 ? miss*0.35 : 0.35 + Math.min(1,(miss-1)/2)*0.55;
+  if(rnd() < dither) return null;                                // misses the rest of its plays
+  if(rnd() < Math.min(0.95, miss*0.4)) return C[Math.floor(rnd()*C.length)]; // any option at all
+  const noisy = C.map(c=>({ c, k: c.ev + (rnd()+rnd()+rnd()-1.5)*miss*4 }));
+  noisy.sort((a,b)=>b.k-a.k);
+  if(rnd() < botSkill(p)){ try{ const mc = mctsChoose(idx, C); if(mc) return mc; }catch(e){} }
+  return noisy[0].c;
+}
 function aiStep(p){
   if(G.over) return;
   const idx = G.turn;
+  const sk = botSkill(p);
+  if(sk < 1) return aiStepWeak(p, idx);
   if(MC.wild && aiTuneWilds(p) > 0){ // v10 wild lever: re-optimise wilds (free action) before deciding what to spend a play on
     log(p.name+' shuffled a wild between sets.');
     renderAll();
@@ -5364,6 +5389,23 @@ function aiStep(p){
   C.sort((a,b)=>b.ev-a.ev);
   let choice = C[0];
   try{ const mc = mctsChoose(idx, C); if(mc) choice = mc; }catch(e){}
+  choice.run();
+}
+function aiStepWeak(p, idx){
+  const rnd = Math.random, miss = 1 - botSkill(p);
+  if(MC.wild && rnd() >= Math.min(1, miss*0.5) && aiTuneWilds(p) > 0){
+    log(p.name+' shuffled a wild between sets.');
+    renderAll();
+    if(checkAllWin()) return;
+  }
+  const next = ()=>{ if(G.over) return; renderAll(); setTimeout(()=>aiStep(p), Math.max(aiDelay(), visWait()+150)); };
+  if(G.playsLeft<=0) return endTurn();
+  const C = brainCandidates(p, idx, next);
+  if(!C.length) return endTurn();
+  C.sort((a,b)=>b.ev-a.ev);
+  // the winning line is never missed: even a beginner sees three sets
+  const choice = C[0].ev>=1000 ? C[0] : botWeakPick(p, idx, C, rnd);
+  if(!choice) return endTurn();
   choice.run();
 }
 
@@ -5414,5 +5456,7 @@ function startSolo(){
   setTimeout(startTurn, 700);
 }
 </script>
+<!-- the new table (NIGHT-SPEC "Deal is tap-to-play"): inert unless the URL says ?table=2 -->
+<script src="table2.js?v=0.16.1"></script>
 </body>
 </html>
