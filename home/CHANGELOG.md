@@ -1,5 +1,16 @@
 # Home — Changelog
 
+## v0.7.0 — 2026-12-13
+Deal opens on its new table from the lobby. Every way in (Quick Match, Host
+A Room, Join, Challenge, an accepted invite, Jump Back In) now carries
+`table=2`: ten fixed homes, tap to inspect with the real card faces,
+glowing legal targets, swipe up to play, hold to move. It survives reloads,
+because Deal never rewrites its own address. Opened directly, `/coastline/`
+is still the classic table. Josh played it, rating included, and wants it
+as the default. Online rooms go through the same play functions (and
+NET.intercept) as the old table, but have not yet been played by people on
+the new one.
+
 ## v0.6.0 — 2026-12-13
 Simulate is one game at a time on the real table. The button opens Settlers
 (`?sim=1&simr=<your rating>`), which plays it out; the sheet of twenty is

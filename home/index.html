@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<!-- Home — Infinite Table. Version: 0.6.0
+<!-- Home — Infinite Table. Version: 0.7.0
      One front door, two levels. The Hub (Play · Review · Profile) lists the
      games; tapping one opens that game's own world (Play · Leaderboard ·
      Wardrobe · Profile) with its own look, a rating card with its league
@@ -262,11 +262,11 @@ body.w-deal .wbar h1{font-family:'Lilita One',cursive;font-weight:400}
 <div id="sheetwrap"><div id="sheet"></div></div>
 <div id="toasts"></div>
 
-<script src="../shared/config.js?v=0.6.0"></script>
-<script src="../shared/tablekit.js?v=0.6.0"></script>
-<script src="../shared/pass.js?v=0.6.0"></script>
-<script src="../shared/identity.js?v=0.6.0"></script>
-<script src="../shared/account.js?v=0.6.0"></script>
+<script src="../shared/config.js?v=0.7.0"></script>
+<script src="../shared/tablekit.js?v=0.7.0"></script>
+<script src="../shared/pass.js?v=0.7.0"></script>
+<script src="../shared/identity.js?v=0.7.0"></script>
+<script src="../shared/account.js?v=0.7.0"></script>
 <script>
 'use strict';
 var VERSION = '0.2.0';
@@ -442,15 +442,17 @@ function yourGames() {
   var out = [], FRESH = 30 * 60 * 1000;
   try {
     var host = JSON.parse(localStorage.getItem('it_host') || 'null');
-    if (host && host.code && Date.now() - host.ts < FRESH && host.G && !host.G.over) out.push({ game: 'deal', label: 'Your Table ' + host.code, url: '../coastline/?from=home' });
+    if (host && host.code && Date.now() - host.ts < FRESH && host.G && !host.G.over) out.push({ game: 'deal', label: 'Your Table ' + host.code, url: '../coastline/?table=2&from=home' });
     var room = JSON.parse(localStorage.getItem('it_room') || 'null');
-    if (!out.length && room && room.code && Date.now() - room.ts < FRESH) out.push({ game: 'deal', label: 'Room ' + room.code, url: '../coastline/?join=' + encodeURIComponent(room.code) + '&from=home' });
+    if (!out.length && room && room.code && Date.now() - room.ts < FRESH) out.push({ game: 'deal', label: 'Room ' + room.code, url: '../coastline/?join=' + encodeURIComponent(room.code) + '&table=2&from=home' });
   } catch (e) {}
   return out;
 }
+/* Deal opens on its new table (?table=2: ten homes, tap to inspect, glowing targets)
+   from every way in: Quick Match, host, join, challenge and rejoin. */
 function launchUrl() {
   if (H.game === 'settlers') return '../settlers/?bots=' + H.bots + '&interval=' + (H.customOn ? H.custom * 1000 : H.interval) + '&from=home';
-  return '../coastline/?solo=1&from=home';
+  return '../coastline/?solo=1&table=2&from=home';
 }
 /* ================= leagues ================= */
 /* Bronze, Silver, Gold, Platinum: 500 points each, five divisions of 100 (V is the bottom).
@@ -762,9 +764,9 @@ ID.renderProfileSheet = function () { if (ID.sheetOpen && !signedIn()) drawAuth(
 ID.acceptInvite = function (code, btn) {
   var t = btn && btn.closest ? btn.closest('.invitetoast') : null;
   if (t) t.remove();
-  NAV('../coastline/?join=' + encodeURIComponent(code) + '&from=home');
+  NAV('../coastline/?join=' + encodeURIComponent(code) + '&table=2&from=home');
 };
-ID.invite = function (friendId) { NAV('../coastline/?invite=' + encodeURIComponent(friendId) + '&from=home'); };
+ID.invite = function (friendId) { NAV('../coastline/?invite=' + encodeURIComponent(friendId) + '&table=2&from=home'); };
 /* called by identity.js the moment a sign-in or registration succeeds */
 function accountReady() {
   closeSheet();
@@ -807,11 +809,11 @@ var ACT = {
   start: function (el) { launch(el.id === 'startbtn'); },
   /* one game at a time, on the real table, ending on the real victory screen; practice only */
   sim: function () { NAV('../settlers/?sim=1&simr=' + (signedIn() ? rating(myId(), 'settlers') : Pass.ELO.start) + '&from=home'); },
-  host: function () { needAccount(function () { closeSheet(); NAV('../coastline/?host=1&from=home'); }); },
+  host: function () { needAccount(function () { closeSheet(); NAV('../coastline/?host=1&table=2&from=home'); }); },
   join: function () {
     var code = (($('#joinin') || {}).value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
     if (code.length !== 4) { banner('4-Letter Code'); return; }
-    needAccount(function () { closeSheet(); NAV('../coastline/?join=' + code + '&from=home'); });
+    needAccount(function () { closeSheet(); NAV('../coastline/?join=' + code + '&table=2&from=home'); });
   },
   challenge: function (el) {
     var f = (ID.friends || []).filter(function (x) { return x.id === el.dataset.id; })[0];

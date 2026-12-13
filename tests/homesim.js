@@ -250,7 +250,7 @@ const text = el => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
     T('a wrong password says so and keeps what you typed', /wrong username or password/i.test(text($('#sheet .err'))) && $('#acctuser').value === 'josh' && went.length === before);
     $('#acctpass').value = 'secret1';
     click(w, $('[data-act="dosignin"]')); await tick(60);
-    T('signing in carries on to the table you asked for', went[before] === '../coastline/?solo=1&from=home' && !$('#sheetwrap').classList.contains('show'), went[before]);
+    T('signing in carries on to the table you asked for', went[before] === '../coastline/?solo=1&table=2&from=home' && !$('#sheetwrap').classList.contains('show'), went[before]);
     T('no page errors as a guest', errors.length === 0, errors.join(' | '));
   }
 
@@ -264,7 +264,7 @@ const text = el => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
     T('signed in: your name, and the month’s pass with its tier', text($('#me .nm')) === 'Josh' && text($('.passbar')) === 'December Pass · Tier 12' && $('.passbar .bar i').style.width === '60%', text($('#me')));
     T('your rating and league sit with each game', text($('.gcard.settlers .gn')) === 'Settlers1105' && text($('.gcard.deal .gn')) === 'Deal1240' &&
       text($('.gcard.settlers .gem')) === 'Gold IV' && text($('.gcard.deal .gem')) === 'Gold III');
-    T('Jump Back In lists a table you can walk back to', /Deal · Room 7KQ2/.test(text($('#wrap'))) && $('[data-act="nav"]').dataset.url === '../coastline/?join=7KQ2&from=home');
+    T('Jump Back In lists a table you can walk back to', /Deal · Room 7KQ2/.test(text($('#wrap'))) && $('[data-act="nav"]').dataset.url === '../coastline/?join=7KQ2&table=2&from=home');
 
     /* Deal's world */
     click(w, $('.gcard.deal'));
@@ -278,12 +278,12 @@ const text = el => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
     type(w, $('#joinin'), 'ab'); click(w, $('[data-act="join"]'));
     const n = went.length;
     type(w, $('#joinin'), 'abcd'); click(w, $('[data-act="join"]'));
-    T('Host A Room and Join both go straight to the table', went[0] === '../coastline/?host=1&from=home' && n === 1 && went[1] === '../coastline/?join=ABCD&from=home', went.join(' '));
+    T('Host A Room and Join both go straight to the table', went[0] === '../coastline/?host=1&table=2&from=home' && n === 1 && went[1] === '../coastline/?join=ABCD&table=2&from=home', went.join(' '));
     click(w, $('[data-sheet="friend"]'));
     click(w, $$('#sheet [data-act="challenge"]')[0]);
     T('Challenge asks which game, and Settlers is honest about not being ready', /Challenge Sam/.test(text($('#sheet h3'))) && !!$('#sheet .btn.off'));
     click(w, $('[data-act="challengedeal"]'));
-    T('challenging to Deal hosts a room and invites them', went[2] === '../coastline/?invite=' + F1 + '&from=home', went[2]);
+    T('challenging to Deal hosts a room and invites them', went[2] === '../coastline/?invite=' + F1 + '&table=2&from=home', went[2]);
 
     w.tab('board'); await tick(40);
     T('the leaderboard ranks everyone best first, you highlighted, bots labelled as bots', $$('.row.lb').map(r => text(r.querySelector('.n1'))).join('|') === 'Josh (you)|Sam|BazzaBot' &&
